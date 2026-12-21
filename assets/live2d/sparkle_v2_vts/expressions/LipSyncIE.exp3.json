@@ -1,0 +1,17 @@
+{
+  "Type": "Live2D Expression",
+  "FadeInTime": 0.12,
+  "FadeOutTime": 0.16,
+  "Parameters": [
+    {
+      "Id": "ParamMouthOpenY",
+      "Value": 0.42,
+      "Blend": "Overwrite"
+    },
+    {
+      "Id": "ParamMouthForm",
+      "Value": 0.9,
+      "Blend": "Overwrite"
+    }
+  ]
+}

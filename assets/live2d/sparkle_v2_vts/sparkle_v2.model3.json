@@ -1,0 +1,85 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "sparkle_v2.moc3",
+    "Textures": [
+      "textures/texture_00.png"
+    ],
+    "Physics": "sparkle_v2.physics3.json",
+    "DisplayInfo": "sparkle_v2.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "HappySmile",
+        "File": "expressions/HappySmile.exp3.json"
+      },
+      {
+        "Name": "FoxWink",
+        "File": "expressions/FoxWink.exp3.json"
+      },
+      {
+        "Name": "Smug",
+        "File": "expressions/Smug.exp3.json"
+      },
+      {
+        "Name": "Starry",
+        "File": "expressions/Starry.exp3.json"
+      },
+      {
+        "Name": "Surprised",
+        "File": "expressions/Surprised.exp3.json"
+      },
+      {
+        "Name": "Shy",
+        "File": "expressions/Shy.exp3.json"
+      },
+      {
+        "Name": "Angry",
+        "File": "expressions/Angry.exp3.json"
+      },
+      {
+        "Name": "Sad",
+        "File": "expressions/Sad.exp3.json"
+      },
+      {
+        "Name": "Neutral",
+        "File": "expressions/Neutral.exp3.json"
+      },
+      {
+        "Name": "LipSyncA",
+        "File": "expressions/LipSyncA.exp3.json"
+      },
+      {
+        "Name": "LipSyncIE",
+        "File": "expressions/LipSyncIE.exp3.json"
+      },
+      {
+        "Name": "LipSyncOU",
+        "File": "expressions/LipSyncOU.exp3.json"
+      }
+    ],
+    "Motions": {
+      "Idle": [
+        {
+          "File": "animations/Idle.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ]
+}

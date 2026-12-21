@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Sparkle — AI Desktop Companion (100% Rust)</title>
+  <link rel="stylesheet" href="/assets/web/css/app.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/assets/libs/three/three.module.js",
+      "three/addons/": "/assets/libs/three/addons/",
+      "@moeru/three-mmd": "/assets/libs/three/three-mmd.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen transparent PixiJS Live2D canvas -->
+  <canvas id="live2d-canvas"></canvas>
+  <!-- Fullscreen transparent three.js MMD 3D canvas (only active in 3D mode) -->
+  <canvas id="mmd-canvas"></canvas>
+
+  <!-- Floating hover dock near the active character (N.E.K.O style) -->
+  <div id="sparkle-toolbar" class="glass-pill" aria-label="Thanh tác vụ nhân vật">
+    <button id="btn-tb-mic" type="button" data-tip="Nói chuyện" title="Nói chuyện qua Micro (Ctrl+Shift+M)">🎤</button>
+    <button id="btn-tb-chat" type="button" data-tip="Trò chuyện" title="Bật / Tắt khung trò chuyện (Ctrl+Shift+C)">💬</button>
+    <button id="btn-tb-poke" type="button" data-tip="Tương tác" title="Tương tác nhanh với nhân vật (biểu cảm, chạm, chụp ảnh)">✨</button>
+    <button id="btn-tb-action" type="button" data-tip="Động tác &amp; Nhảy" title="Động tác &amp; Nhảy theo nhạc (chế độ 3D)">🎬</button>
+    <button id="btn-tb-rps" type="button" data-tip="Kéo Búa Bao" title="Chơi Kéo – Búa – Bao với nhân vật" aria-expanded="false" aria-controls="rps-panel">✊</button>
+    <button id="btn-tb-guess" type="button" data-tip="Đoán Tay" title="Đoán Tay (Thật Hay Bịp?) — Nhìn mặt đoán tay giấu vật" aria-expanded="false" aria-controls="guess-panel">🤚</button>
+    <button id="btn-tb-characters" type="button" data-tip="Nhân vật" title="Quản lý nhân vật & thẻ nhân vật">🎴</button>
+    <button id="btn-tb-screenshot" type="button" data-tip="Chụp màn hình" title="Chụp màn hình (Ctrl+Shift+S)">📷</button>
+    <span class="tb-sep" aria-hidden="true"></span>
+    <button id="btn-tb-settings" type="button" data-tip="Cài đặt" title="Cài đặt API Key, Giọng nói, Tự động trò chuyện &amp; Trí nhớ">⚙️</button>
+  </div>
+
+  <!-- Persistent affection hearts HUD (dùng chung cho Kéo – Búa – Bao & Đoán Tay) -->
+  <div id="rps-hud" aria-live="polite">
+    <span id="rps-heart-pill" class="glass-pill" role="status" aria-label="Số tim yêu thích: 0" title="Tim yêu thích — thua Kéo – Búa – Bao hoặc đoán sai Đoán Tay sẽ được cộng thêm 1 ❤️">
+      <span class="rps-heart-ico" aria-hidden="true">❤️</span>
+      <span id="rps-hearts-count">0</span>
+    </span>
+    <span id="rps-hearts-float" class="hidden" aria-hidden="true">+1 ❤️</span>
+  </div>
+
+  <!-- Rock-Paper-Scissors mini-game panel (anchored near the character) -->
+  <div id="rps-panel" class="glass-panel hidden" role="dialog" aria-label="Kéo – Búa – Bao">
+    <div class="rps-head" title="Nhấn đè và kéo để di chuyển — nhấp đúp để về vị trí mặc định">
+      <div class="rps-head-icon">✊</div>
+      <div class="rps-head-text">
+        <div class="rps-title">Kéo – Búa – Bao</div>
+        <div class="rps-sub">Thắng nhận 1 món đồ • Thua mất 1 ❤️</div>
+      </div>
+      <button id="rps-close" type="button" class="rps-close" title="Đóng">✕</button>
+    </div>
+    <div class="rps-arena">
+      <div class="rps-picks">
+        <div class="rps-pick-card">
+          <span class="rps-pick-label">Bạn</span>
+          <span class="rps-pick-value" id="rps-player-pick">—</span>
+        </div>
+        <div class="rps-vs" aria-hidden="true">VS</div>
+        <div class="rps-pick-card">
+          <span class="rps-pick-label">Nhân vật</span>
+          <span class="rps-pick-value" id="rps-char-pick">—</span>
+        </div>
+      </div>
+      <div id="rps-badge" class="rps-badge hidden" role="status" aria-live="polite">
+        <div class="rps-badge-title" id="rps-badge-title"></div>
+        <div class="rps-badge-detail" id="rps-badge-detail"></div>
+      </div>
+    </div>
+    <div class="rps-moves" role="group" aria-label="Chọn nước đi">
+      <button type="button" class="rps-move-btn" data-rps-move="scissors" title="Kéo — thắng Bao">
+        <span class="rps-move-ico" aria-hidden="true">✌️</span>
+        <span class="rps-move-name">Kéo</span>
+        <span class="rps-move-beats">thắng Bao</span>
+      </button>
+      <button type="button" class="rps-move-btn" data-rps-move="rock" title="Búa — thắng Kéo">
+        <span class="rps-move-ico" aria-hidden="true">✊</span>
+        <span class="rps-move-name">Búa</span>
+        <span class="rps-move-beats">thắng Kéo</span>
+      </button>
+      <button type="button" class="rps-move-btn" data-rps-move="paper" title="Bao — thắng Búa">
+        <span class="rps-move-ico" aria-hidden="true">✋</span>
+        <span class="rps-move-name">Bao</span>
+        <span class="rps-move-beats">thắng Búa</span>
+      </button>
+    </div>
+    <div class="rps-status" id="rps-status" role="status">Chọn Kéo, Búa hoặc Bao để bắt đầu.</div>
+    <div id="rps-reward" class="rps-reward hidden">
+      <div class="rps-reward-head">
+        <span class="rps-reward-title">🎁 Chọn 1 món làm phần thưởng</span>
+        <button type="button" id="rps-reward-skip" class="rps-reward-skip" title="Không lấy món nào">Tha cho nhân vật</button>
+      </div>
+      <div id="rps-reward-list" class="rps-reward-list"></div>
+    </div>
+  </div>
+
+  <!-- Guess-hand mini-game panel: Đoán Tay (Thật Hay Bịp?) -->
+  <div id="guess-panel" class="glass-panel hidden" role="dialog" aria-label="Đoán Tay (Thật Hay Bịp?)">
+    <div class="rps-head" title="Nhấn đè và kéo để di chuyển — nhấp đúp để về vị trí mặc định">
+      <div class="rps-head-icon">🤚</div>
+      <div class="rps-head-text">
+        <div class="rps-title">Đoán Tay</div>
+        <div class="rps-sub">Thật Hay Bịp? • Nhìn mặt đoán tay giấu vật</div>
+      </div>
+      <button id="guess-close" type="button" class="rps-close" title="Đóng">✕</button>
+    </div>
+    <div class="rps-arena guess-arena">
+      <div class="rps-picks">
+        <div class="rps-pick-card">
+          <span class="rps-pick-label">Bạn chọn</span>
+          <span class="rps-pick-value" id="guess-player-pick">—</span>
+        </div>
+        <div class="rps-vs" aria-hidden="true">👀</div>
+        <div class="rps-pick-card">
+          <span class="rps-pick-label">Vật giấu ở</span>
+          <span class="rps-pick-value" id="guess-secret-pick">❓</span>
+        </div>
+      </div>
+      <div id="guess-badge" class="rps-badge hidden" role="status" aria-live="polite">
+        <div class="rps-badge-title" id="guess-badge-title"></div>
+        <div class="rps-badge-detail" id="guess-badge-detail"></div>
+      </div>
+      <div id="guess-float-heart" class="guess-float-heart hidden" aria-hidden="true">❤️</div>
+    </div>
+    <button type="button" id="guess-start-btn" class="guess-start-btn" title="Bắt đầu ván mới: nhân vật giấu vật vào một bàn tay">▶ Bắt đầu ván</button>
+    <div class="guess-hands" role="group" aria-label="Chọn tay để đoán">
+      <button type="button" class="rps-move-btn guess-hand-btn" data-guess-hand="right" title="Tay phải của nhân vật (nằm bên trái màn hình) — chọn nếu bạn đoán vật ở tay này">
+        <span class="rps-move-ico" aria-hidden="true">🫲</span>
+        <span class="rps-move-name">Tay phải</span>
+        <span class="rps-move-beats">bên trái màn hình</span>
+      </button>
+      <button type="button" class="rps-move-btn guess-hand-btn" data-guess-hand="left" title="Tay trái của nhân vật (nằm bên phải màn hình) — chọn nếu bạn đoán vật ở tay này">
+        <span class="rps-move-ico" aria-hidden="true">🫱</span>
+        <span class="rps-move-name">Tay trái</span>
+        <span class="rps-move-beats">bên phải màn hình</span>
+      </button>
+    </div>
+    <div class="guess-tools">
+      <button type="button" class="guess-pressure-btn" id="guess-pressure-btn" disabled title="Gây áp lực để xem nhân vật có lộ sơ hở không (chỉ dùng 1 lần mỗi ván, khi đang chờ bạn chọn)">😤 Gây áp lực <span class="guess-pressure-tag">1 lần/ván</span></button>
+    </div>
+    <label class="guess-streak-toggle" for="guess-streak-mode" title="Bật: cần thắng 2 ván liên tiếp mới được nhận thưởng. Tắt: thắng 1 ván là nhận thưởng.">
+      <input type="checkbox" id="guess-streak-mode">
+      <span class="guess-switch" aria-hidden="true"></span>
+      <span class="guess-streak-label">Chế độ chuỗi thắng (2 ván)</span>
+      <span class="guess-streak-count" id="guess-streak-count" title="Số ván thắng liên tiếp hiện tại">🔥 0</span>
+    </label>
+    <div class="rps-status" id="guess-status" role="status">Nhấn “Bắt đầu ván” để nhân vật giấu tay sau lưng.</div>
+    <div id="guess-reward" class="rps-reward hidden">
+      <div class="rps-reward-head">
+        <span class="rps-reward-title">🎁 Chọn 1 món làm phần thưởng</span>
+        <button type="button" id="guess-reward-skip" class="rps-reward-skip" title="Không lấy món nào">Tha cho nhân vật</button>
+      </div>
+      <div id="guess-reward-list" class="rps-reward-list"></div>
+    </div>
+  </div>
+
+  <!-- Floating speech bubble when the character speaks / reacts -->
+  <div id="subtitle-pill" class="hidden" role="status">
+    <div class="subtitle-head">
+      <span class="subtitle-dot"></span>
+      <span id="subtitle-speaker">Sparkle</span>
+    </div>
+    <div id="subtitle-text"></div>
+  </div>
+
+  <!-- Character quick-interaction popup (anchored above the Live2D character) -->
+  <div id="char-popup" class="glass-panel hidden" role="dialog" aria-label="Tương tác nhân vật">
+    <div class="cp-head">
+      <div class="cp-avatar" id="cp-avatar">S</div>
+      <div class="cp-head-text">
+        <div class="cp-name" id="cp-popup-name">Sparkle</div>
+        <div class="cp-title" id="cp-popup-title">Đồng hành AI</div>
+      </div>
+      <button id="cp-close" type="button" class="cp-close" title="Đóng">✕</button>
+    </div>
+    <div class="cp-grid">
+      <button type="button" data-cp-action="chat"><span class="cp-ico">💬</span><span>Trò chuyện</span></button>
+      <button type="button" data-cp-action="poke"><span class="cp-ico">✨</span><span>Chạm</span></button>
+      <button type="button" data-cp-action="emote" title="Xoay vòng 12 tư thế biểu cảm"><span class="cp-ico">😊</span><span>Biểu cảm (12)</span></button>
+      <button type="button" data-cp-action="screenshot"><span class="cp-ico">📷</span><span>Chụp ảnh</span></button>
+      <button type="button" data-cp-action="characters"><span class="cp-ico">🎴</span><span>Thẻ nhân vật</span></button>
+    </div>
+    <div class="cp-pose-wrap">
+      <div class="cp-pose-head">
+        <span class="cp-quick-label">Bộ biểu cảm (12)</span>
+        <button id="cp-hold-pose" type="button" class="cp-hold-btn active" title="Giữ nguyên biểu cảm đã chọn cho tới khi đổi hoặc nhấn Bình thường">📌 Giữ</button>
+      </div>
+      <div class="cp-poses" id="cp-poses"></div>
+      <div class="cp-extra-poses hidden" id="cp-extra-poses"></div>
+    </div>
+    <div class="cp-quick-wrap">
+      <div class="cp-quick-label">Đổi nhanh nhân vật</div>
+      <div class="cp-quickchars" id="cp-quickchars"></div>
+    </div>
+  </div>
+
+  <!-- Action & Dance panel (anchored near the character) -->
+  <div id="action-panel" class="glass-panel hidden" role="dialog" aria-label="Động tác và Nhảy">
+    <div class="ap-head" title="Nhấn đè và kéo để di chuyển — nhấp đúp để về vị trí mặc định">
+      <div class="ap-head-icon">🎬</div>
+      <div class="ap-head-text">
+        <div class="ap-title">Động tác &amp; Nhảy</div>
+        <div class="ap-sub" id="ap-sub">Chọn động tác hoặc bài nhảy cho nhân vật 3D</div>
+      </div>
+      <button id="ap-close" type="button" class="ap-close" title="Đóng">✕</button>
+    </div>
+    <div class="ap-tabs" role="tablist" aria-label="Phân loại">
+      <button type="button" class="ap-tab active" data-ap-tab="actions" role="tab" aria-selected="true">🎭 Động tác</button>
+      <button type="button" class="ap-tab" data-ap-tab="dances" role="tab" aria-selected="false">🎵 Nhảy</button>
+    </div>
+    <div class="ap-body">
+      <div class="ap-pane" id="ap-pane-actions" data-ap-pane="actions">
+        <div class="ap-list" id="ap-action-list"></div>
+      </div>
+      <div class="ap-pane hidden" id="ap-pane-dances" data-ap-pane="dances">
+        <div class="ap-list ap-dance-list" id="ap-dance-list"></div>
+      </div>
+    </div>
+    <div class="ap-status" id="ap-status">
+      <div class="ap-status-main">
+        <span class="ap-status-dot" id="ap-status-dot"></span>
+        <span class="ap-status-text" id="ap-status-text">Đang ở dáng chờ</span>
+        <button type="button" id="ap-stop" class="ap-stop hidden" title="Dừng phát">⏹ Dừng</button>
+      </div>
+      <div class="ap-progress hidden" id="ap-progress"><div class="ap-progress-fill" id="ap-progress-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Draggable Chat Window -->
+  <div id="chat-shell" class="glass-panel">
+    <div id="chat-header">
+      <div class="chat-title-wrap">
+        <div class="chat-avatar" id="chat-avatar">S</div>
+        <div class="chat-title-text">
+          <span class="chat-title" id="chat-char-name">Sparkle</span>
+          <span class="chat-subtitle" id="chat-char-title">Đồng hành AI</span>
+        </div>
+        <span id="voice-badge" class="badge">Rust ONNX</span>
+      </div>
+      <div class="chat-actions">
+        <button id="btn-chat-characters" type="button" title="Thẻ nhân vật (nhân vật &amp; Live2D)">🎴</button>
+        <button id="btn-chat-memories" type="button" title="Trí nhớ dài hạn (SQLite)">🧠</button>
+        <button id="btn-chat-settings" type="button" title="Cài đặt">⚙️</button>
+        <button id="btn-chat-clear" type="button" title="Xóa lịch sử trò chuyện">🗑️</button>
+        <button id="btn-chat-hide" type="button" title="Ẩn khung trò chuyện — chỉ giữ nhân vật (Ctrl+Shift+C)">➖</button>
+      </div>
+    </div>
+
+    <div id="chat-messages"></div>
+
+    <div id="chat-attachments" class="hidden"></div>
+
+    <form id="chat-form">
+      <div class="composer-box">
+        <textarea id="chat-input" rows="1" placeholder="Nhắn cho Sparkle... (Enter để gửi)"></textarea>
+        <div class="composer-actions">
+          <button id="chat-screenshot" type="button" title="Chụp màn hình gửi nhân vật (Ctrl+Shift+S)">📷</button>
+          <button id="chat-mic" type="button" title="Nói qua Micro (Ctrl+Shift+M)">🎤</button>
+          <button id="chat-send" type="submit" title="Gửi">➤</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Fullscreen region-selection overlay for screenshots (N.E.K.O style) -->
+  <div id="screenshot-overlay" class="hidden">
+    <img id="screenshot-preview" alt="" draggable="false" />
+    <div id="screenshot-selection" class="hidden"></div>
+    <div id="screenshot-hint" class="glass-pill">🖱️ Kéo chuột để chọn vùng cần chụp • Enter: toàn màn hình • Esc: hủy</div>
+    <div id="screenshot-actions">
+      <button id="screenshot-full-btn" type="button" class="btn-primary">Chụp toàn bộ</button>
+      <button id="screenshot-cancel-btn" type="button">Hủy (Esc)</button>
+    </div>
+  </div>
+
+  <!-- App Settings Modal (bao gồm Giọng nói, Tự động trò chuyện & Trí nhớ dài hạn) -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel modal-settings">
+      <div class="modal-header">
+        <div class="modal-title-group"><span class="modal-icon">⚙️</span><span>Cài đặt hệ thống</span></div>
+        <button class="modal-close" data-close="settings" type="button" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <section class="settings-section">
+          <div class="section-title"><span>🔌</span> Kết nối AI</div>
+          <div class="settings-grid">
+            <label>API Base URL
+              <input id="cfg-base-url" type="text" />
+            </label>
+            <label>DeepSeek API Key <small id="cfg-key-hint"></small>
+              <input id="cfg-api-key" type="password" placeholder="Để trống nếu giữ nguyên key hiện tại" />
+            </label>
+            <label>Model ID
+              <input id="cfg-model" type="text" />
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="section-title"><span>🎙️</span> Giọng nói &amp; TTS</div>
+          <div class="settings-grid">
+            <div class="row-2">
+              <label>Bộ giọng nói
+                <select id="cfg-voice-engine">
+                  <option value="vieneu_maianh">VieNeu — Mai Anh (48 kHz • 100% Rust)</option>
+                  <option value="vieneu_maianh_rvc">VieNeu Mai Anh → Sparkle RVC (100% Rust)</option>
+                  <option value="piper_rvc">Piper Offline → Sparkle RVC (100% Rust)</option>
+                </select>
+              </label>
+              <label>Giọng nền VieNeu (tiếng Việt)
+                <select id="cfg-vieneu-voice">
+                  <option value="Mai Anh">Mai Anh (Nữ • Bắc)</option>
+                  <option value="Ngọc Huyền">Ngọc Huyền (Nữ • Bắc)</option>
+                  <option value="Trúc Ly">Trúc Ly (Nữ • Bắc)</option>
+                  <option value="Thùy Dung">Thùy Dung (Nữ • Nam)</option>
+                  <option value="Ngọc Trân">Ngọc Trân (Nữ • Trung)</option>
+                  <option value="Quỳnh Anh">Quỳnh Anh (Nữ • Bắc)</option>
+                  <option value="Ngọc Linh">Ngọc Linh (Nữ • Bắc)</option>
+                  <option value="Mỹ Duyên">Mỹ Duyên (Nữ • Nam)</option>
+                </select>
+              </label>
+            </div>
+            <label>Giọng RVC (Sparkle)
+              <select id="cfg-rvc-voice">
+                <option value="sparkle_hsr_jp">SparkleHSRJP (RVC v2 • bộ giọng duy nhất)</option>
+              </select>
+            </label>
+            <div class="row-2">
+              <label class="checkbox-label">
+                <input id="cfg-voice-enabled" type="checkbox" /> <span>Bật giọng nói nhân vật</span>
+              </label>
+              <label>Âm lượng (<span id="lbl-vol">92%</span>)
+                <input id="cfg-voice-vol" type="range" min="0" max="1" step="0.05" />
+              </label>
+            </div>
+            <label class="checkbox-label">
+              <input id="cfg-ai-prosody" type="checkbox" /> <span>DeepSeek tự đạo diễn ngữ điệu (nhanh/chậm, to/nhỏ, thì thầm, ngắt nghỉ)</span>
+            </label>
+            <div class="row-2">
+              <label>Cao độ RVC (F0 st)
+                <input id="cfg-f0" type="number" step="0.2" min="-6" max="14" />
+              </label>
+              <label>Tốc độ đọc Piper (scale)
+                <input id="cfg-speed" type="number" step="0.05" min="0.7" max="1.6" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <div class="section-title"><span>🖥️</span> Tương tác &amp; hệ thống</div>
+          <div class="settings-grid">
+            <label class="checkbox-label" title="Lưu vào %USERPROFILE%\Pictures\Sparkle\Screenshots (tự dọn ảnh cũ sau 7 ngày)">
+              <input id="cfg-screenshot-save" type="checkbox" /> <span>Tự lưu ảnh chụp màn hình vào Thư mục ảnh\Sparkle\Screenshots</span>
+            </label>
+            <div class="row-2">
+              <label>Tự tắt AI giải phóng RAM (giây)
+                <input id="cfg-ai-unload" type="number" step="5" min="0" max="3600" />
+              </label>
+              <label class="settings-tip">Tính cách, câu chào, giọng nói và mô hình Live2D được chỉnh riêng cho từng nhân vật trong <b>Thẻ nhân vật</b>.</label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section" id="settings-auto-chat">
+          <div class="section-title"><span>💭</span> Tự động trò chuyện &amp; hành động (kiểu N.E.K.O)</div>
+          <div class="settings-grid">
+            <label class="checkbox-label" title="Nhân vật tự bắt chuyện, tự biểu cảm/nhảy nhẹ khi bạn rảnh lâu (có khoảng nghỉ, cooldown và tự lùi lại nếu bạn không trả lời)">
+              <input id="cfg-auto-chat" type="checkbox" /> <span>Bật tự động trò chuyện khi rảnh (proactive chat)</span>
+            </label>
+            <label class="checkbox-label" title="Tự chọn hành động ngẫu nhiên: vươn vai, ngó quanh, trêu, nháy mắt, cổ vũ... trước khi nói">
+              <input id="cfg-auto-actions" type="checkbox" /> <span>Tự động thực hiện hành động / biểu cảm kèm theo</span>
+            </label>
+            <div class="row-3">
+              <label>Khoảng cách tối thiểu (giây)
+                <input id="cfg-auto-chat-min" type="number" step="5" min="30" max="1800" />
+              </label>
+              <label>Khoảng cách tối đa (giây)
+                <input id="cfg-auto-chat-max" type="number" step="10" min="60" max="3600" />
+              </label>
+              <label>Im lặng tối thiểu trước khi bắt chuyện (giây)
+                <input id="cfg-auto-chat-quiet" type="number" step="5" min="15" max="600" />
+              </label>
+            </div>
+            <div class="settings-tip">Khi bạn không trả lời, khoảng cách tự động giãn dần theo backoff (tối đa 60 phút). Tự tạm dừng khi đang gõ chat hoặc mở bảng cài đặt/trang phục.</div>
+          </div>
+        </section>
+
+        <section class="settings-section physics-disabled" id="settings-physics">
+          <div class="section-title"><span>✨</span> Vật lý</div>
+          <div class="settings-grid">
+            <label class="checkbox-label" title="Bật mô phỏng vật lý cho tóc, váy, tay áo, dải ruy băng và hiệu ứng cởi áo rơi theo trọng lực. Khi tắt, không cấp phát bộ nhớ hay chạy vòng lặp vật lý.">
+              <input id="cfg-hair-cloth-physics" type="checkbox" /> <span>Vật lý tóc &amp; trang phục</span>
+            </label>
+            <div class="spx-physics-row" id="row-physics-gravity">
+              <label class="spx-physics-lab" for="cfg-physics-gravity"><span>Độ mạnh trọng lực</span><span class="spx-range-value" id="cfg-physics-gravity-value">1.0×</span></label>
+              <input id="cfg-physics-gravity" type="range" min="0" max="2" step="0.1" value="1" disabled />
+            </div>
+            <label class="checkbox-label spx-physics-wind-row" id="row-physics-wind" title="Hiệu ứng gió nhẹ nhiều tần số: tóc sau, gấu váy và vải mỏng đung đưa không đồng bộ. Tắt để tiết kiệm CPU.">
+              <input id="cfg-physics-wind" type="checkbox" disabled /> <span>Hiệu ứng gió nhẹ</span>
+            </label>
+            <div class="settings-tip">Chỉ áp dụng cho nhân vật 3D. Khi bật: tóc sau/váy/tay áo rung theo quán tính, trọng lực và gió; kéo chuột trực tiếp để kéo/đẩy tóc &amp; vải mềm; giữ <b>Alt + Chuột trái</b> kéo mạnh để tháo trang phục (tự đồng bộ công tắc về OFF). Khi tắt, mọi bộ nhớ mô phỏng được giải phóng.</div>
+          </div>
+        </section>
+
+        <section class="settings-section" id="settings-expressions">
+          <details class="expr-drawer" id="expr-drawer">
+            <summary class="expr-drawer-summary" title="Mở/đóng bảng xem trước biểu cảm khuôn mặt 3D">
+              <span class="expr-drawer-ico">🎭</span>
+              <span class="expr-drawer-title">Biểu cảm khuôn mặt</span>
+              <span class="expr-drawer-sub" id="expr-summary-state">Trung tính</span>
+            </summary>
+            <div class="expr-drawer-body">
+              <div class="expr-drawer-head">
+                <div class="expr-current-label" id="expr-current-label">Trung tính</div>
+                <button id="expr-reset-btn" class="btn-ghost small" type="button" title="Trở về khuôn mặt trung tính">↺ Về trung tính</button>
+              </div>
+              <label class="expr-intensity-row" for="expr-intensity">
+                <span class="expr-intensity-lab">Cường độ</span>
+                <input id="expr-intensity" type="range" min="0" max="1" step="0.05" value="1" aria-label="Cường độ biểu cảm" />
+                <span id="expr-intensity-value" class="expr-intensity-value">100%</span>
+              </label>
+              <div class="expr-preset-grid" id="expr-preset-grid" role="group" aria-label="Danh sách 18 biểu cảm xem trước"></div>
+              <div class="settings-tip" id="expr-drawer-note">Đang tải expressions_map.json...</div>
+            </div>
+          </details>
+        </section>
+
+        <section class="settings-section" id="settings-memories">
+          <div class="section-title"><span>🧠</span> Trí nhớ dài hạn (SQLite) <span class="modal-sub" id="mem-char-label"></span></div>
+          <div class="settings-grid">
+            <div class="mem-add-row">
+              <input id="mem-new-input" type="text" placeholder="Thêm ghi nhớ mới (vd: Mình thích lập trình Rust và game RPG)..." />
+              <button id="mem-add-btn" type="button" class="btn-primary">Thêm</button>
+            </div>
+            <div id="mem-list" class="mem-list"></div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <span id="cfg-save-status"></span>
+        <button id="cfg-save-btn" type="button" class="btn-primary">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Character Card Manager (N.E.K.O style) -->
+  <div id="modal-characters" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel char-manager">
+      <div class="cm-header">
+        <div class="cm-brand">
+          <div class="cm-logo">✦</div>
+          <div>
+            <div class="cm-title">Thẻ nhân vật</div>
+            <div class="cm-sub" id="char-count">Đang tải danh sách nhân vật...</div>
+          </div>
+        </div>
+        <div class="cm-header-actions">
+          <button id="char-new-btn" type="button" class="btn-primary">＋ Nhân vật mới</button>
+          <button id="char-import-btn" type="button" class="btn-ghost">⇪ Nhập thẻ</button>
+          <input id="char-import-input" type="file" accept=".json,.sparklecard,application/json" class="hidden" />
+          <button class="modal-close" data-close="characters" type="button" title="Đóng">✕</button>
+        </div>
+      </div>
+      <div class="cm-toolbar">
+        <div class="cm-search">
+          <span>🔍</span>
+          <input id="char-search-input" type="text" placeholder="Tìm theo tên, mô tả hoặc thẻ..." />
+        </div>
+        <div class="cm-hint">Chọn <b>Sử dụng</b> để đổi nhân vật đang hoạt động • Nhấp đúp thẻ để chỉnh sửa</div>
+      </div>
+      <div id="char-grid" class="cm-grid"></div>
+      <div id="char-empty" class="cm-empty hidden">Không tìm thấy thẻ nhân vật phù hợp.</div>
+    </div>
+  </div>
+
+  <!-- Character Card Editor -->
+  <div id="modal-character-edit" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel char-editor">
+      <div class="modal-header">
+        <div class="modal-title-group"><span class="modal-icon">🎴</span><span id="ce-title">Chỉnh sửa thẻ nhân vật</span></div>
+        <button class="modal-close" data-close="character-edit" type="button" title="Đóng">✕</button>
+      </div>
+      <div class="modal-body ce-body">
+        <div class="ce-side">
+          <div class="ce-cover" id="ce-cover-preview">
+            <span id="ce-cover-placeholder">Chưa có ảnh bìa</span>
+          </div>
+          <div class="ce-cover-actions">
+            <button id="ce-cover-btn" type="button" class="btn-ghost small">Chọn ảnh bìa</button>
+            <button id="ce-cover-clear" type="button" class="btn-ghost small">Xóa ảnh</button>
+            <input id="ce-cover-input" type="file" accept="image/*" class="hidden" />
+          </div>
+          <label class="ce-color-row">Màu chủ đạo
+            <input id="ce-accent" type="color" value="#fb7185" />
+          </label>
+          <label>Mô hình Live2D
+            <select id="ce-model"></select>
+          </label>
+          <label>Bộ giọng nói
+            <select id="ce-voice-engine">
+              <option value="vieneu_maianh_rvc">VieNeu Mai Anh → Sparkle RVC</option>
+              <option value="vieneu_maianh">VieNeu Mai Anh (48 kHz)</option>
+              <option value="piper_rvc">Piper Offline → Sparkle RVC</option>
+            </select>
+          </label>
+          <label>Giọng nền VieNeu
+            <select id="ce-vieneu-voice">
+              <option value="Mai Anh">Mai Anh (Nữ • Bắc)</option>
+              <option value="Ngọc Huyền">Ngọc Huyền (Nữ • Bắc)</option>
+              <option value="Trúc Ly">Trúc Ly (Nữ • Bắc)</option>
+              <option value="Thùy Dung">Thùy Dung (Nữ • Nam)</option>
+              <option value="Ngọc Trân">Ngọc Trân (Nữ • Trung)</option>
+              <option value="Quỳnh Anh">Quỳnh Anh (Nữ • Bắc)</option>
+              <option value="Ngọc Linh">Ngọc Linh (Nữ • Bắc)</option>
+              <option value="Mỹ Duyên">Mỹ Duyên (Nữ • Nam)</option>
+            </select>
+          </label>
+        </div>
+        <div class="ce-main">
+          <div class="row-2">
+            <label>Tên nhân vật *
+              <input id="ce-name" type="text" maxlength="60" placeholder="VD: Yui, Mao, Sparkle..." />
+            </label>
+            <label>Danh xưng / vai trò
+              <input id="ce-title-input" type="text" maxlength="80" placeholder="VD: Cô bạn tinh nghịch..." />
+            </label>
+          </div>
+          <label>Mô tả ngắn
+            <textarea id="ce-description" rows="2" placeholder="Mô tả ngắn gọn về nhân vật..."></textarea>
+          </label>
+          <label>Thẻ phân loại (phân cách bằng dấu phẩy)
+            <input id="ce-tags" type="text" placeholder="VD: Honkai: Star Rail, Tinh nghịch, Live2D" />
+          </label>
+          <div class="row-2">
+            <label>Câu chào khi bắt đầu trò chuyện
+              <textarea id="ce-greeting" rows="2" placeholder="Xin chào! Mình là..."></textarea>
+            </label>
+            <label>Câu phản ứng khi chạm (mỗi dòng một câu)
+              <textarea id="ce-reactions" rows="2" placeholder="Hì hì, nhột quá đi~&#10;Ơ kìa, cậu chạm vào mình à?"></textarea>
+            </label>
+          </div>
+          <label>Tính cách / System Prompt
+            <textarea id="ce-personality" rows="5" placeholder="Mô tả tính cách, cách xưng hô và phong cách trò chuyện. Hệ thống sẽ tự thêm hợp đồng JSON 3 trường emotion/style/text."></textarea>
+          </label>
+          <div class="ce-note">💡 Mỗi nhân vật có lịch sử trò chuyện, trí nhớ, giọng nói, câu chào và mô hình Live2D riêng. Xuất thẻ để chia sẻ hoặc sao lưu.</div>
+        </div>
+      </div>
+      <div class="modal-footer ce-footer">
+        <span id="ce-status"></span>
+        <div class="ce-footer-actions">
+          <button id="ce-export-btn" type="button" class="btn-ghost">⇩ Xuất thẻ</button>
+          <button id="ce-cancel-btn" type="button" class="btn-ghost">Hủy</button>
+          <button id="ce-save-btn" type="button" class="btn-primary">Lưu thẻ nhân vật</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="sparkle-toast" class="toast hidden"></div>
+
+  <!-- Exact N.E.K.O. load order: Cubism 4 Core -> Cubism 2 -> PixiJS -> window.PIXI -> pixi-live2d-display -->
+  <script src="/assets/libs/live2dcubismcore.min.js"></script>
+  <script src="/assets/libs/live2d.min.js"></script>
+  <script src="/assets/libs/pixi.min.js"></script>
+  <script>window.PIXI = PIXI;</script>
+  <script src="/assets/libs/index.min.js"></script>
+  <script src="/assets/web/js/live2d_controller.js"></script>
+  <script src="/assets/web/js/mmd_controller.js"></script>
+  <script src="/assets/web/js/expression_controller.js"></script>
+  <script src="/assets/web/js/hair_cloth_physics.js"></script>
+  <script src="/assets/web/js/characters_ui.js"></script>
+  <script src="/assets/web/js/chat_app.js"></script>
+  <script src="/assets/web/js/mmd_outfit_panel.js"></script>
+  <script src="/assets/web/js/actions_panel.js"></script>
+  <script src="/assets/web/js/outfit_reactions.js"></script>
+  <script src="/assets/web/js/outfit_commands.js"></script>
+  <script src="/assets/web/js/auto_chat.js"></script>
+  <script src="/assets/web/js/rps_game.js"></script>
+  <script src="/assets/web/js/guess_hand_game.js"></script>
+</body>
+</html>

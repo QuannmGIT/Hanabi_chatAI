@@ -1,0 +1,217 @@
+# ==============================================================================
+# 1. Secrets, API Keys & Environment Files (TUYỆT ĐỐI KHÔNG PUSH)
+# ==============================================================================
+.env
+.env.*
+*.env
+.envrc
+!.env.example
+!.env.sample
+!.env.template
+
+# Key / Certificate / Credential files
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.apikey
+*api_key*
+*api-key*
+*apikey*
+secrets.*
+*.secret
+*.secrets
+*secret*.json
+*secret*.yaml
+*secret*.yml
+*secret*.toml
+*secret*.txt
+credentials.*
+*credential*.json
+*credentials*.json
+service-account*.json
+service_account*.json
+auth.json
+token.json
+tokens.json
+.npmrc
+.pypirc
+.netrc
+
+# Local runtime configs (neo ở root để không chặn assets/vieneu_v3/config.json)
+/config.json
+/config.local.json
+/core_config.json
+/characters.json
+/secrets.toml
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+*.local.ini
+
+# ==============================================================================
+# 2. AI Assistants, Agents, Prompts, Rules & MCP Configs
+# ==============================================================================
+# Antigravity / Gemini
+.gemini/
+.agent/
+.agents/
+.antigravity/
+GEMINI.md
+GEMINI.local.md
+AGENTS.md
+AGENTS.local.md
+
+# Claude / Anthropic
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Cursor / Windsurf / Codeium
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+.windsurf/
+.windsurfrules
+.codeium/
+
+# OpenAI / Codex / GitHub Copilot
+.codex/
+.openai/
+.copilot/
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/agents/
+.github/modernize/
+
+# Các AI coding agent & tool khác
+.aider*
+.continue/
+.cline/
+.clinerules
+.clinerules/
+.roo/
+.roorules
+.roomodes
+.kiro/
+.junie/
+.amazonq/
+.tabnine/
+.trae/
+.augment/
+.goose/
+.opencode/
+.qwen/
+.serena/
+.specify/
+.speckit/
+.taskmaster/
+.bmad*
+.vibe/
+.ai/
+.ai-cache/
+
+# MCP local configs (thường chứa API key / bearer token)
+.mcp.json
+mcp.json
+mcp_config.json
+.vscode/mcp.json
+
+# AI chat logs, prompts & ghi chú cá nhân cho AI
+*.prompt.md
+ai_notes/
+chat_history/
+
+# ==============================================================================
+# 3. Dữ liệu người dùng, Database & File cá nhân
+# ==============================================================================
+# SQLite / Trí nhớ & lịch sử chat
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+sparkle_memory.*
+
+# Ghi chú, thư mục cá nhân, bản sao lưu & file tạm
+notes/
+personal/
+private/
+scratch/
+NOTES.md
+TODO.local.md
+*.local
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+*.tmp
+*.temp
+
+# Thư mục thử nghiệm / ảnh chụp màn hình cá nhân trong dự án này
+/shots/
+/Test/
+/samples/
+
+# Windows / macOS / Linux OS junk & shortcut cá nhân
+*.lnk
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.Zone.Identifier
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# ==============================================================================
+# 4. IDE & Editor (tránh lộ cấu hình máy cá nhân & Local History)
+# ==============================================================================
+.vscode/
+.idea/
+.fleet/
+.zed/
+.vs/
+.history/
+*.iml
+*.suo
+*.user
+*.sln.docstates
+*.code-workspace
+
+# ==============================================================================
+# 5. Build Artifacts, Logs & Python Test Cache
+# ==============================================================================
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+/sparkle-desktop.exe
+
+# Logs & crash dumps
+*.log
+logs/
+*.dmp
+*.stackdump
+*.crash
+
+# Python (scripts/)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

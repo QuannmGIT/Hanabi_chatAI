@@ -1,0 +1,227 @@
+{
+  "Version": 3,
+  "Parameters": [
+    {
+      "Id": "ParamAngleX",
+      "GroupId": "",
+      "Name": "Head X (Xoay đầu trái/phải)"
+    },
+    {
+      "Id": "ParamAngleY",
+      "GroupId": "",
+      "Name": "Head Y (Ngẩng/cúi đầu)"
+    },
+    {
+      "Id": "ParamAngleZ",
+      "GroupId": "",
+      "Name": "Head Z (Nghiêng đầu)"
+    },
+    {
+      "Id": "ParamEyeLOpen",
+      "GroupId": "",
+      "Name": "Left Eye Open (Mắt trái)"
+    },
+    {
+      "Id": "ParamEyeLSmile",
+      "GroupId": "",
+      "Name": "Left Eye Smile (Mắt cười L)"
+    },
+    {
+      "Id": "ParamEyeROpen",
+      "GroupId": "",
+      "Name": "Right Eye Open (Mắt phải)"
+    },
+    {
+      "Id": "ParamEyeRSmile",
+      "GroupId": "",
+      "Name": "Right Eye Smile (Mắt cười R)"
+    },
+    {
+      "Id": "ParamEyeBallX",
+      "GroupId": "",
+      "Name": "Eyeball X (Liếc ngang)"
+    },
+    {
+      "Id": "ParamEyeBallY",
+      "GroupId": "",
+      "Name": "Eyeball Y (Liếc dọc)"
+    },
+    {
+      "Id": "ParamBrowLY",
+      "GroupId": "",
+      "Name": "Left Brow Y (Lông mày trái)"
+    },
+    {
+      "Id": "ParamBrowRY",
+      "GroupId": "",
+      "Name": "Right Brow Y (Lông mày phải)"
+    },
+    {
+      "Id": "ParamBrowLAngle",
+      "GroupId": "",
+      "Name": "Left Brow Angle (Góc mày L)"
+    },
+    {
+      "Id": "ParamBrowRAngle",
+      "GroupId": "",
+      "Name": "Right Brow Angle (Góc mày R)"
+    },
+    {
+      "Id": "ParamMouthOpenY",
+      "GroupId": "",
+      "Name": "Mouth Open (Mở miệng)"
+    },
+    {
+      "Id": "ParamMouthForm",
+      "GroupId": "",
+      "Name": "Mouth Form (Khuôn miệng)"
+    },
+    {
+      "Id": "ParamExpBlush",
+      "GroupId": "",
+      "Name": "Cheek Blush (Đỏ mặt)"
+    },
+    {
+      "Id": "ParamExpTear",
+      "GroupId": "",
+      "Name": "Watery Tears (Rưng rưng)"
+    },
+    {
+      "Id": "ParamExpStar",
+      "GroupId": "",
+      "Name": "Starry Eyes (Mắt sao)"
+    },
+    {
+      "Id": "ParamExpAngry",
+      "GroupId": "",
+      "Name": "Angry Mark & Shadow (Giận)"
+    },
+    {
+      "Id": "ParamExpSmug",
+      "GroupId": "",
+      "Name": "Smug Cat Mouth (:3)"
+    },
+    {
+      "Id": "ParamBodyAngleX",
+      "GroupId": "",
+      "Name": "Body X (Xoay thân X)"
+    },
+    {
+      "Id": "ParamBodyAngleY",
+      "GroupId": "",
+      "Name": "Body Y (Nhún thân Y)"
+    },
+    {
+      "Id": "ParamBodyAngleZ",
+      "GroupId": "",
+      "Name": "Body Z (Nghiêng thân Z)"
+    },
+    {
+      "Id": "ParamBreath",
+      "GroupId": "",
+      "Name": "Breath (Nhịp thở)"
+    },
+    {
+      "Id": "ParamHairFront",
+      "GroupId": "",
+      "Name": "Physics Front Bangs"
+    },
+    {
+      "Id": "ParamHairSide",
+      "GroupId": "",
+      "Name": "Physics Side Hair"
+    },
+    {
+      "Id": "ParamHairTwinL",
+      "GroupId": "",
+      "Name": "Physics Twin Tail L"
+    },
+    {
+      "Id": "ParamHairTwinR",
+      "GroupId": "",
+      "Name": "Physics Twin Tail R"
+    },
+    {
+      "Id": "ParamHairBack",
+      "GroupId": "",
+      "Name": "Physics Back Hair"
+    },
+    {
+      "Id": "ParamRibbonSway",
+      "GroupId": "",
+      "Name": "Physics Hair Ribbons"
+    },
+    {
+      "Id": "ParamMaskBell",
+      "GroupId": "",
+      "Name": "Physics Fox Mask Bell"
+    },
+    {
+      "Id": "ParamSleeveSway",
+      "GroupId": "",
+      "Name": "Physics Kimono Sleeves"
+    },
+    {
+      "Id": "ParamGoldfishCharm",
+      "GroupId": "",
+      "Name": "Physics Goldfish Charm"
+    },
+    {
+      "Id": "ParamBustX",
+      "GroupId": "",
+      "Name": "Physics Bust Sway X"
+    },
+    {
+      "Id": "ParamBustY",
+      "GroupId": "",
+      "Name": "Physics Bust Bounce Y"
+    }
+  ],
+  "ParameterGroups": [],
+  "Parts": [
+    {
+      "Id": "Part_HairBack",
+      "Name": "Back Hair & Twin Tails"
+    },
+    {
+      "Id": "Part_ClothingBack",
+      "Name": "Back Kimono Sleeves & Obi Bow"
+    },
+    {
+      "Id": "Part_Body",
+      "Name": "Body Torso & Arms"
+    },
+    {
+      "Id": "Part_Clothing",
+      "Name": "Kimono, Sleeves & Obi"
+    },
+    {
+      "Id": "Part_Neck",
+      "Name": "Neck & Choker Bell"
+    },
+    {
+      "Id": "Part_Face",
+      "Name": "Face Base, Ears & Brows"
+    },
+    {
+      "Id": "Part_Mouth",
+      "Name": "Mouth & Oral Cavity"
+    },
+    {
+      "Id": "Part_EyeR",
+      "Name": "Right Eye"
+    },
+    {
+      "Id": "Part_EyeL",
+      "Name": "Left Eye"
+    },
+    {
+      "Id": "Part_HairFront",
+      "Name": "Front Bangs & Side Locks"
+    },
+    {
+      "Id": "Part_HeadAccessories",
+      "Name": "Fox Mask, Bell & Ribbons"
+    }
+  ]
+}

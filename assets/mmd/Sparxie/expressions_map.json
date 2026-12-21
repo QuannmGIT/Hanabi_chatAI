@@ -1,0 +1,799 @@
+{
+  "model_file": "Sparxie_FaceRig.pmx",
+  "version": "1.3",
+  "changelog_v1_3": "Added guess_hand_mapping for mini-game Đoán Tay (Thật Hay Bịp?): facial tells (honest/bluff), pressure-check reactions (shock -> blush + eye glance toward the real hand), win/lose outcome and unequip reward reactions. Eye glance itself is driven procedurally on 左目/右目 toward the world-space hand bone, so the VMD clips stay free of eye/morph tracks.",
+  "changelog_v1_2": "Fixed tongue-through-lower-lip clipping on BM_TongueOut, BM_TongueTease, Exp_05_WinkTease, and Exp_06_TongueBleh by lifting tongue_01 cleanly above the lower lip, switching Exp_05/Exp_06 to wider Smile04 mouth opening, and keeping sideways tongue tease strictly clear of mouth corners.",
+  "notes": {
+    "tts_lipsync_rule": "Khi TTS đang phát thoại, dùng tts_lipsync_safe_upper_components (chỉ tác động lông mày + mắt + xương mắt) để không đè lên morph miệng (あ/い/う/え/お) của lip-sync; khi kết thúc thoại hoặc giữ pose có thể blend sang full_components hoặc kéo trực tiếp pmx_group_morph.",
+    "threejs_bone_morph_note": "Standard Three.js MMDLoader chỉ tự động apply Vertex Morph (type=1). Với 6 Bone Morph (BM_*), cộng dồn pos/quat từ bảng bone_morphs vào bone tương ứng theo trọng số (0..1)."
+  },
+  "master_face_controllers": [
+    {
+      "index": 293,
+      "jp": "顔_顎制御",
+      "en": "Face_JawCtrl",
+      "controls": "JawdnEnd_M, DownTeeth, mouthLower_M"
+    },
+    {
+      "index": 294,
+      "jp": "顔_舌制御",
+      "en": "Face_TongueCtrl",
+      "controls": "tongue_01..04 (move -Z để thè, rotate -X để cong xuống)"
+    },
+    {
+      "index": 295,
+      "jp": "顔_眉制御",
+      "en": "Face_BrowCtrl",
+      "controls": "13 xương lông mày brow_* & eyebrow_*"
+    },
+    {
+      "index": 296,
+      "jp": "顔_頬制御",
+      "en": "Face_CheekCtrl",
+      "controls": "chhek_L, chhek_R"
+    }
+  ],
+  "rps_minigame_mapping": {
+    "idle": {
+      "default": "Exp_01_Happy",
+      "idle_long": "Exp_15_Sleepy"
+    },
+    "throw_rock": {
+      "reveal": "Exp_03_Smug",
+      "alt": "Exp_01_Happy"
+    },
+    "throw_scissors": {
+      "reveal": "Exp_04_WinkL",
+      "alt": "Exp_05_WinkTease"
+    },
+    "throw_paper": {
+      "reveal": "Exp_01_Happy",
+      "alt": "Exp_02_BigLaugh"
+    },
+    "outcome_draw": {
+      "dialogue": "Exp_04_WinkL",
+      "alt": "Exp_01_Happy"
+    },
+    "outcome_player_win_picker_open": {
+      "dialogue": "Exp_12_Worried",
+      "alt": "Exp_08_Pout"
+    },
+    "outcome_unequip_outer": {
+      "dialogue": "Exp_07_ShyBlush",
+      "alt": "Exp_08_Pout"
+    },
+    "outcome_unequip_inner": {
+      "dialogue": "Exp_11_Shock",
+      "alt": "Exp_07_ShyBlush"
+    },
+    "outcome_unequip_none_left": {
+      "dialogue": "Exp_07_ShyBlush",
+      "alt": "Exp_05_WinkTease"
+    },
+    "outcome_player_lose_gain_heart": {
+      "dialogue": "Exp_05_WinkTease",
+      "alt": "Exp_02_BigLaugh"
+    },
+    "high_affection_bonus": {
+      "dialogue": "Exp_16_KissPucker",
+      "alt": "Exp_01_Happy"
+    }
+  },
+  "guess_hand_mapping": {
+    "idle": {
+      "default": "Exp_01_Happy",
+      "idle_long": "Exp_15_Sleepy"
+    },
+    "tell_honest": {
+      "default": "Exp_07_ShyBlush",
+      "alt": "Exp_12_Worried"
+    },
+    "tell_bluff": {
+      "default": "Exp_03_Smug",
+      "alt": "Exp_14_SmirkDoubt"
+    },
+    "pressure_exposed_shock": {
+      "default": "Exp_11_Shock"
+    },
+    "pressure_exposed_blush": {
+      "default": "Exp_07_ShyBlush"
+    },
+    "pressure_bluff_calm": {
+      "default": "Exp_03_Smug"
+    },
+    "pressure_honest_calm": {
+      "default": "Exp_01_Happy",
+      "alt": "Exp_04_WinkL"
+    },
+    "outcome_player_win": {
+      "dialogue": "Exp_08_Pout",
+      "alt": "Exp_12_Worried"
+    },
+    "outcome_unequip_outer": {
+      "dialogue": "Exp_07_ShyBlush",
+      "alt": "Exp_08_Pout"
+    },
+    "outcome_unequip_inner": {
+      "dialogue": "Exp_11_Shock",
+      "alt": "Exp_07_ShyBlush"
+    },
+    "outcome_unequip_none_left": {
+      "dialogue": "Exp_05_WinkTease",
+      "alt": "Exp_07_ShyBlush"
+    },
+    "outcome_player_lose_gain_heart": {
+      "dialogue": "Exp_05_WinkTease",
+      "alt": "Exp_06_TongueBleh",
+      "extra": ["Exp_02_BigLaugh"]
+    },
+    "outcome_player_lose_high_affection": {
+      "dialogue": "Exp_16_KissPucker",
+      "alt": "Exp_02_BigLaugh",
+      "extra": ["Exp_05_WinkTease"]
+    }
+  },
+  "bone_morphs": {
+    "BM_TongueOut": [
+      {
+        "bone": "tongue_01",
+        "pos": [
+          0.0,
+          0.028,
+          -0.162
+        ],
+        "quat": [
+          0.0349,
+          0.0,
+          0.0,
+          0.99939
+        ]
+      },
+      {
+        "bone": "tongue_02",
+        "pos": [
+          0.0,
+          0.002,
+          -0.012
+        ],
+        "quat": [
+          -0.07846,
+          -0.0,
+          -0.0,
+          0.99692
+        ]
+      },
+      {
+        "bone": "tongue_03",
+        "pos": [
+          0.0,
+          -0.002,
+          -0.01
+        ],
+        "quat": [
+          -0.15643,
+          -0.0,
+          -0.0,
+          0.98769
+        ]
+      },
+      {
+        "bone": "tongue_04",
+        "pos": [
+          0.0,
+          -0.002,
+          -0.008
+        ],
+        "quat": [
+          -0.12187,
+          -0.0,
+          -0.0,
+          0.99255
+        ]
+      },
+      {
+        "bone": "JawdnEnd_M",
+        "pos": [
+          0.0,
+          -0.018,
+          0.004
+        ],
+        "quat": [
+          -0.02618,
+          -0.0,
+          -0.0,
+          0.99966
+        ]
+      },
+      {
+        "bone": "DownTeeth",
+        "pos": [
+          0.0,
+          -0.048,
+          0.02
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "BM_TongueTease": [
+      {
+        "bone": "tongue_01",
+        "pos": [
+          0.006,
+          0.032,
+          -0.152
+        ],
+        "quat": [
+          0.04351,
+          -0.06969,
+          0.00304,
+          0.99661
+        ]
+      },
+      {
+        "bone": "tongue_02",
+        "pos": [
+          0.003,
+          0.002,
+          -0.01
+        ],
+        "quat": [
+          -0.06963,
+          -0.0609,
+          -0.00426,
+          0.9957
+        ]
+      },
+      {
+        "bone": "tongue_03",
+        "pos": [
+          0.003,
+          -0.002,
+          -0.008
+        ],
+        "quat": [
+          -0.13035,
+          -0.05189,
+          -0.00683,
+          0.99009
+        ]
+      },
+      {
+        "bone": "tongue_04",
+        "pos": [
+          0.002,
+          -0.002,
+          -0.006
+        ],
+        "quat": [
+          -0.10453,
+          -0.0,
+          -0.0,
+          0.99452
+        ]
+      },
+      {
+        "bone": "JawdnEnd_M",
+        "pos": [
+          0.0,
+          -0.016,
+          0.004
+        ],
+        "quat": [
+          -0.01745,
+          -0.0,
+          -0.0,
+          0.99985
+        ]
+      },
+      {
+        "bone": "DownTeeth",
+        "pos": [
+          0.0,
+          -0.045,
+          0.018
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "BM_CheekPuff": [
+      {
+        "bone": "chhek_L",
+        "pos": [
+          0.05,
+          0.018,
+          -0.058
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "chhek_R",
+        "pos": [
+          -0.05,
+          0.018,
+          -0.058
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "mouthUpper_02_L",
+        "pos": [
+          0.028,
+          0.008,
+          -0.032
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "mouthUpper_02_R",
+        "pos": [
+          -0.028,
+          0.008,
+          -0.032
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "mouthUpper_03_L",
+        "pos": [
+          0.018,
+          0.006,
+          -0.022
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "mouthUpper_03_R",
+        "pos": [
+          -0.018,
+          0.006,
+          -0.022
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "BM_JawDrop": [
+      {
+        "bone": "JawdnEnd_M",
+        "pos": [
+          0.0,
+          -0.055,
+          0.015
+        ],
+        "quat": [
+          -0.08716,
+          -0.0,
+          -0.0,
+          0.99619
+        ]
+      },
+      {
+        "bone": "DownTeeth",
+        "pos": [
+          0.0,
+          -0.075,
+          0.02
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "mouthLower_M",
+        "pos": [
+          0.0,
+          -0.055,
+          0.01
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "lipLower_M",
+        "pos": [
+          0.0,
+          -0.04,
+          0.008
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "lipLower_00_L",
+        "pos": [
+          0.0,
+          -0.032,
+          0.006
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "bone": "lipLower_00_R",
+        "pos": [
+          0.0,
+          -0.032,
+          0.006
+        ],
+        "quat": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "BM_EyeCross": [
+      {
+        "bone": "左目",
+        "pos": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quat": [
+          0.0,
+          0.09585,
+          0.0,
+          0.9954
+        ]
+      },
+      {
+        "bone": "右目",
+        "pos": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quat": [
+          -0.0,
+          -0.09585,
+          -0.0,
+          0.9954
+        ]
+      }
+    ],
+    "BM_EyeRollUp": [
+      {
+        "bone": "左目",
+        "pos": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quat": [
+          0.12187,
+          0.0,
+          0.0,
+          0.99255
+        ]
+      },
+      {
+        "bone": "右目",
+        "pos": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "quat": [
+          0.12187,
+          0.0,
+          0.0,
+          0.99255
+        ]
+      }
+    ]
+  },
+  "expressions": {
+    "Exp_01_Happy": {
+      "description": "Vui vẻ rạng rỡ",
+      "pmx_group_morph": "Exp_01_Happy",
+      "full_components": {
+        "にこり": 0.85,
+        "Emo_Girl_Eye_00_Gentle01": 0.65,
+        "Emo_Girl_Mouth_00_Smile03": 0.85
+      },
+      "tts_lipsync_safe_upper_components": {
+        "にこり": 0.85,
+        "Emo_Girl_Eye_00_Gentle01": 0.65
+      }
+    },
+    "Exp_02_BigLaugh": {
+      "description": "Cười lớn sảng khoái",
+      "pmx_group_morph": "Exp_02_BigLaugh",
+      "full_components": {
+        "にこり": 1.0,
+        "笑い": 0.9,
+        "Emo_Girl_Mouth_00_Smile04": 0.95,
+        "BM_JawDrop": 0.35
+      },
+      "tts_lipsync_safe_upper_components": {
+        "にこり": 1.0,
+        "笑い": 0.9
+      }
+    },
+    "Exp_03_Smug": {
+      "description": "Cười nhếch mép tinh quái",
+      "pmx_group_morph": "Exp_03_Smug",
+      "full_components": {
+        "Emo_Girl_Brow_00_Doubt": 0.65,
+        "じと目": 0.55,
+        "にやり": 0.85,
+        "Emo_Girl_Mouth_00_Smile02_L": 0.65
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Doubt": 0.65,
+        "じと目": 0.55
+      }
+    },
+    "Exp_04_WinkL": {
+      "description": "Nháy mắt trái tinh nghịch",
+      "pmx_group_morph": "Exp_04_WinkL",
+      "full_components": {
+        "にこり": 0.7,
+        "ウィンク２": 1.0,
+        "Emo_Girl_Mouth_00_Smile02": 0.85
+      },
+      "tts_lipsync_safe_upper_components": {
+        "にこり": 0.7,
+        "ウィンク２": 1.0
+      }
+    },
+    "Exp_05_WinkTease": {
+      "description": "Nháy mắt + thè lưỡi trêu chọc",
+      "pmx_group_morph": "Exp_05_WinkTease",
+      "full_components": {
+        "にこり": 0.8,
+        "ウィンク２": 1.0,
+        "Emo_Girl_Mouth_00_Smile04": 0.92,
+        "BM_TongueTease": 1.0
+      },
+      "tts_lipsync_safe_upper_components": {
+        "にこり": 0.8,
+        "ウィンク２": 1.0
+      }
+    },
+    "Exp_06_TongueBleh": {
+      "description": "Thè lưỡi trêu chọc mạnh (Lêu lêu)",
+      "pmx_group_morph": "Exp_06_TongueBleh",
+      "full_components": {
+        "Emo_Girl_Brow_00_Surprise": 0.45,
+        "笑い": 0.35,
+        "BM_EyeCross": 0.4,
+        "Emo_Girl_Mouth_00_Smile04": 0.95,
+        "あ": 0.25,
+        "BM_TongueOut": 1.0
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Surprise": 0.45,
+        "笑い": 0.35,
+        "BM_EyeCross": 0.4
+      }
+    },
+    "Exp_07_ShyBlush": {
+      "description": "Ngượng ngùng bối rối",
+      "pmx_group_morph": "Exp_07_ShyBlush",
+      "full_components": {
+        "Emo_Girl_Brow_00_Shy": 0.9,
+        "Emo_Girl_Eye_00_Sweat01": 0.65,
+        "BM_EyeRollUp": 0.35,
+        "Emo_Girl_Mouth_00_Worry02": 0.7
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Shy": 0.9,
+        "Emo_Girl_Eye_00_Sweat01": 0.65,
+        "BM_EyeRollUp": 0.35
+      }
+    },
+    "Exp_08_Pout": {
+      "description": "Bĩu môi phồng má giận dỗi",
+      "pmx_group_morph": "Exp_08_Pout",
+      "full_components": {
+        "怒り": 0.55,
+        "Emo_Girl_Eye_00_Doubt02": 0.5,
+        "Emo_Girl_Mouth_00_Pout": 1.0,
+        "BM_CheekPuff": 1.0
+      },
+      "tts_lipsync_safe_upper_components": {
+        "怒り": 0.55,
+        "Emo_Girl_Eye_00_Doubt02": 0.5
+      }
+    },
+    "Exp_09_Angry": {
+      "description": "Tức giận nhíu mày",
+      "pmx_group_morph": "Exp_09_Angry",
+      "full_components": {
+        "怒り": 0.9,
+        "Emo_Girl_Eye_00_Angry01": 0.85,
+        "Emo_Girl_Mouth_00_Angry02": 0.85
+      },
+      "tts_lipsync_safe_upper_components": {
+        "怒り": 0.9,
+        "Emo_Girl_Eye_00_Angry01": 0.85
+      }
+    },
+    "Exp_10_Furious": {
+      "description": "Giận dữ phản kháng mạnh",
+      "pmx_group_morph": "Exp_10_Furious",
+      "full_components": {
+        "怒り": 1.0,
+        "Emo_Girl_Eye_00_Angry02": 1.0,
+        "Emo_Girl_Mouth_00_Angry03": 0.95,
+        "BM_JawDrop": 0.35
+      },
+      "tts_lipsync_safe_upper_components": {
+        "怒り": 1.0,
+        "Emo_Girl_Eye_00_Angry02": 1.0
+      }
+    },
+    "Exp_11_Shock": {
+      "description": "Ngạc nhiên há hốc",
+      "pmx_group_morph": "Exp_11_Shock",
+      "full_components": {
+        "Emo_Girl_Brow_00_Surprise": 1.0,
+        "びっくり": 1.0,
+        "お": 0.9,
+        "BM_JawDrop": 0.65
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Surprise": 1.0,
+        "びっくり": 1.0
+      }
+    },
+    "Exp_12_Worried": {
+      "description": "Lo lắng năn nỉ",
+      "pmx_group_morph": "Exp_12_Worried",
+      "full_components": {
+        "困る": 0.95,
+        "Emo_Girl_Eye_00_Sweat01": 0.8,
+        "Emo_Girl_Mouth_00_Worry02": 0.85
+      },
+      "tts_lipsync_safe_upper_components": {
+        "困る": 0.95,
+        "Emo_Girl_Eye_00_Sweat01": 0.8
+      }
+    },
+    "Exp_13_Sad": {
+      "description": "Buồn bã rầu rĩ",
+      "pmx_group_morph": "Exp_13_Sad",
+      "full_components": {
+        "Emo_Sparxie_00_Trouble02_Unique_Brow": 0.9,
+        "Emo_Girl_Eye_00_Gentle02": 0.7,
+        "口角下げ": 0.85,
+        "Emo_Girl_Mouth_00_Worry01": 0.65
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Sparxie_00_Trouble02_Unique_Brow": 0.9,
+        "Emo_Girl_Eye_00_Gentle02": 0.7
+      }
+    },
+    "Exp_14_SmirkDoubt": {
+      "description": "Nghi ngờ phán xét",
+      "pmx_group_morph": "Exp_14_SmirkDoubt",
+      "full_components": {
+        "Emo_Girl_Brow_00_Doubt": 0.95,
+        "じと目": 0.85,
+        "Emo_Girl_Mouth_00_Twisted01": 0.8
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Doubt": 0.95,
+        "じと目": 0.85
+      }
+    },
+    "Exp_15_Sleepy": {
+      "description": "Lờ đờ / Ngái ngủ",
+      "pmx_group_morph": "Exp_15_Sleepy",
+      "full_components": {
+        "下": 0.55,
+        "まばたき": 0.55,
+        "お": 0.3
+      },
+      "tts_lipsync_safe_upper_components": {
+        "下": 0.55,
+        "まばたき": 0.55
+      }
+    },
+    "Exp_16_KissPucker": {
+      "description": "Chu môi ngọt ngào",
+      "pmx_group_morph": "Exp_16_KissPucker",
+      "full_components": {
+        "にこり": 0.75,
+        "Emo_Sparxie_00_Close03_Eye": 0.95,
+        "う": 0.85,
+        "Emo_Girl_Mouth_00_Narrow": 0.7
+      },
+      "tts_lipsync_safe_upper_components": {
+        "にこり": 0.75,
+        "Emo_Sparxie_00_Close03_Eye": 0.95
+      }
+    },
+    "Exp_17_DizzyStun": {
+      "description": "Choáng váng hoa mắt",
+      "pmx_group_morph": "Exp_17_DizzyStun",
+      "full_components": {
+        "困る": 0.85,
+        "Emo_Girl_Eye_00_Surprise02": 0.7,
+        "BM_EyeCross": 0.85,
+        "Emo_Girl_Mouth_00_Delta03": 0.8
+      },
+      "tts_lipsync_safe_upper_components": {
+        "困る": 0.85,
+        "Emo_Girl_Eye_00_Surprise02": 0.7,
+        "BM_EyeCross": 0.85
+      }
+    },
+    "Exp_18_Ecstasy": {
+      "description": "Cực khoái / Mắt ngước thè lưỡi",
+      "pmx_group_morph": "Exp_18_Ecstasy",
+      "full_components": {
+        "Emo_Girl_Brow_00_Shy": 0.95,
+        "まばたき": 0.42,
+        "BM_EyeRollUp": 1.0,
+        "BM_EyeCross": 0.65,
+        "Emo_Girl_Mouth_00_Max": 0.8,
+        "BM_JawDrop": 0.55,
+        "BM_TongueOut": 1.0
+      },
+      "tts_lipsync_safe_upper_components": {
+        "Emo_Girl_Brow_00_Shy": 0.95,
+        "まばたき": 0.42,
+        "BM_EyeRollUp": 1.0,
+        "BM_EyeCross": 0.65
+      }
+    }
+  }
+}

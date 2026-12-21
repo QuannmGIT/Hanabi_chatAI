@@ -1,0 +1,308 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "yui-sister.moc3",
+    "Textures": [
+      "yui-sister.4096/texture_00.png"
+    ],
+    "Physics": "yui-sister.physics3.json",
+    "DisplayInfo": "yui-sister.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "expression1",
+        "File": "expressions/by.exp3.json"
+      },
+      {
+        "Name": "expression2",
+        "File": "expressions/bzy.exp3.json"
+      },
+      {
+        "Name": "expression3",
+        "File": "expressions/yyy.exp3.json"
+      },
+      {
+        "Name": "expression4",
+        "File": "expressions/xxy.exp3.json"
+      },
+      {
+        "Name": "expression5",
+        "File": "expressions/wuyu.exp3.json"
+      },
+      {
+        "Name": "expression6",
+        "File": "expressions/z1.exp3.json"
+      },
+      {
+        "Name": "expression7",
+        "File": "expressions/z2.exp3.json"
+      },
+      {
+        "Name": "expression8",
+        "File": "expressions/z3.exp3.json"
+      },
+      {
+        "Name": "expression9",
+        "File": "expressions/sbx.exp3.json"
+      },
+      {
+        "Name": "expression10",
+        "File": "expressions/swz.exp3.json"
+      },
+      {
+        "Name": "expression11",
+        "File": "expressions/syhs.exp3.json"
+      },
+      {
+        "Name": "expression12",
+        "File": "expressions/szhs.exp3.json"
+      },
+      {
+        "Name": "expression13",
+        "File": "expressions/001.exp3.json"
+      },
+      {
+        "Name": "neutral_001",
+        "File": "expressions/001.exp3.json"
+      },
+      {
+        "Name": "neutral_by",
+        "File": "expressions/by.exp3.json"
+      },
+      {
+        "Name": "neutral_bzy",
+        "File": "expressions/bzy.exp3.json"
+      },
+      {
+        "Name": "neutral_sbx",
+        "File": "expressions/sbx.exp3.json"
+      },
+      {
+        "Name": "neutral_swz",
+        "File": "expressions/swz.exp3.json"
+      },
+      {
+        "Name": "neutral_syhs",
+        "File": "expressions/syhs.exp3.json"
+      },
+      {
+        "Name": "neutral_szhs",
+        "File": "expressions/szhs.exp3.json"
+      },
+      {
+        "Name": "neutral_wuyu",
+        "File": "expressions/wuyu.exp3.json"
+      },
+      {
+        "Name": "neutral_xxy",
+        "File": "expressions/xxy.exp3.json"
+      },
+      {
+        "Name": "neutral_yyy",
+        "File": "expressions/yyy.exp3.json"
+      },
+      {
+        "Name": "neutral_z1",
+        "File": "expressions/z1.exp3.json"
+      },
+      {
+        "Name": "neutral_z2",
+        "File": "expressions/z2.exp3.json"
+      },
+      {
+        "Name": "neutral_z3",
+        "File": "expressions/z3.exp3.json"
+      }
+    ],
+    "Motions": {
+      "happy": [
+        {
+          "File": "happy1.motion3.json"
+        },
+        {
+          "File": "happy2.motion3.json"
+        },
+        {
+          "File": "happy3.motion3.json"
+        },
+        {
+          "File": "happy4.motion3.json"
+        },
+        {
+          "File": "happy5.motion3.json"
+        },
+        {
+          "File": "happy6.motion3.json"
+        },
+        {
+          "File": "happy7.motion3.json"
+        },
+        {
+          "File": "happy8.motion3.json"
+        }
+      ],
+      "sad": [
+        {
+          "File": "sad1.motion3.json"
+        },
+        {
+          "File": "sad2.motion3.json"
+        },
+        {
+          "File": "sad3.motion3.json"
+        },
+        {
+          "File": "sad4.motion3.json"
+        }
+      ],
+      "angry": [
+        {
+          "File": "angry1.motion3.json"
+        },
+        {
+          "File": "angry2.motion3.json"
+        },
+        {
+          "File": "angry4.motion3.json"
+        },
+        {
+          "File": "angry5.motion3.json"
+        },
+        {
+          "File": "angry6.motion3.json"
+        }
+      ],
+      "neutral": [
+        {
+          "File": "neutral1.motion3.json"
+        },
+        {
+          "File": "neutral2.motion3.json"
+        },
+        {
+          "File": "neutral3.motion3.json"
+        },
+        {
+          "File": "neutral4.motion3.json"
+        },
+        {
+          "File": "neutral5.motion3.json"
+        }
+      ],
+      "surprised": [
+        {
+          "File": "surprise1.motion3.json"
+        },
+        {
+          "File": "surprise2.motion3.json"
+        },
+        {
+          "File": "surprise3.motion3.json"
+        },
+        {
+          "File": "surprise4.motion3.json"
+        }
+      ],
+      "Idle": [
+        {
+          "File": "idle1.motion3.json"
+        },
+        {
+          "File": "idle2.motion3.json"
+        },
+        {
+          "File": "idle3.motion3.json"
+        },
+        {
+          "File": "idle4.motion3.json"
+        },
+        {
+          "File": "idle5.motion3.json"
+        },
+        {
+          "File": "idle6.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": []
+    }
+  ],
+  "HitAreas": [],
+  "EmotionMapping": {
+    "motions": {
+      "happy": [
+        "happy1.motion3.json",
+        "happy2.motion3.json",
+        "happy3.motion3.json",
+        "happy4.motion3.json",
+        "happy5.motion3.json",
+        "happy6.motion3.json",
+        "happy7.motion3.json",
+        "happy8.motion3.json"
+      ],
+      "sad": [
+        "sad1.motion3.json",
+        "sad2.motion3.json",
+        "sad3.motion3.json",
+        "sad4.motion3.json"
+      ],
+      "angry": [
+        "angry1.motion3.json",
+        "angry2.motion3.json",
+        "angry4.motion3.json",
+        "angry5.motion3.json",
+        "angry6.motion3.json"
+      ],
+      "neutral": [
+        "neutral1.motion3.json",
+        "neutral2.motion3.json",
+        "neutral3.motion3.json",
+        "neutral4.motion3.json",
+        "neutral5.motion3.json"
+      ],
+      "surprised": [
+        "surprise1.motion3.json",
+        "surprise2.motion3.json",
+        "surprise3.motion3.json",
+        "surprise4.motion3.json"
+      ],
+      "Idle": [
+        "idle1.motion3.json",
+        "idle2.motion3.json",
+        "idle3.motion3.json",
+        "idle4.motion3.json",
+        "idle5.motion3.json",
+        "idle6.motion3.json"
+      ]
+    },
+    "expressions": {
+      "neutral": [
+        "expressions/001.exp3.json",
+        "expressions/by.exp3.json",
+        "expressions/bzy.exp3.json",
+        "expressions/sbx.exp3.json",
+        "expressions/swz.exp3.json",
+        "expressions/syhs.exp3.json",
+        "expressions/szhs.exp3.json",
+        "expressions/wuyu.exp3.json",
+        "expressions/xxy.exp3.json",
+        "expressions/yyy.exp3.json",
+        "expressions/z1.exp3.json",
+        "expressions/z2.exp3.json",
+        "expressions/z3.exp3.json"
+      ]
+    }
+  }
+}

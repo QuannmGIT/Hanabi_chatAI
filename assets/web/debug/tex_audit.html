@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Texture &amp; Material Audit – HUD (chỉ đọc)</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/assets/web/debug/tex_audit.css" />
+</head>
+<body>
+  <!--
+    HUD CHẨN ĐOÁN TEXTURE/MATERIAL (TẠM THỜI – CHỈ ĐỌC)
+    ------------------------------------------------------------------
+    Trang này nhúng nguyên app gốc "/" trong iframe cùng origin rồi phủ HUD
+    ở lớp cha. KHÔNG sửa index.html / js / css / asset gốc.
+    Cách gỡ hoàn toàn: xoá thư mục assets/web/debug/.
+  -->
+  <iframe id="appFrame" src="/" title="Sparkle app (gốc, không chỉnh sửa)"></iframe>
+
+  <div id="hudRoot" class="hud-root" aria-live="polite">
+    <aside id="hudPanel" class="hud-panel">
+      <header class="hud-head">
+        <div class="hud-head-top">
+          <div>
+            <h1>Texture &amp; Material Audit</h1>
+            <p class="hud-sub">Chỉ đọc · không sửa code/asset gốc</p>
+          </div>
+          <div class="hud-head-btns">
+            <button id="btnClear" type="button" class="hud-btn" title="Bỏ chọn (Esc)">Bỏ chọn</button>
+            <button id="btnHide" type="button" class="hud-btn" title="Ẩn HUD (H)">Ẩn HUD</button>
+          </div>
+        </div>
+        <div id="hudStatus" class="hud-status">Đang khởi động app…</div>
+        <div id="hudSummary" class="hud-summary"></div>
+        <div id="hudFilters" class="hud-filters"></div>
+      </header>
+
+      <section id="hudList" class="hud-list" aria-label="Danh sách lỗi"></section>
+
+      <section id="hudDetail" class="hud-detail" aria-label="Chi tiết lỗi">
+        <div class="hud-empty">Chọn một mục trong danh sách để soi vùng lỗi trên nhân vật.</div>
+      </section>
+    </aside>
+  </div>
+
+  <button id="btnReopen" type="button" class="hud-reopen" hidden title="Hiện lại HUD (H)">Mở HUD chẩn đoán</button>
+
+  <script src="/assets/web/debug/tex_audit_data.js"></script>
+  <script src="/assets/web/debug/tex_audit_hud.js"></script>
+</body>
+</html>
