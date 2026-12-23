@@ -121,7 +121,7 @@
         { t: 'Bị cậu đoán trúng rồi, mà còn gì để cởi đâu nữa! Ván nữa không?', e: 'Exp_07_ShyBlush' }
       ],
       player_win_streak_one: [
-        { t: 'Hừm, cậu mới đoán đúng một ván thôi! Thắng thêm {streak_needed} ván liên tiếp nữa mới được nhận thưởng nha!', e: 'Exp_08_Pout' },
+        { t: 'Hừm, cậu mới đoán đúng một ván thôi! Thắng thêm vài ván liên tiếp nữa mới được nhận thưởng nha!', e: 'Exp_08_Pout' },
         { t: 'Đúng rồi đó… nhưng chuỗi thắng mới đi được một nửa thôi, thắng thêm ván nữa đi nào!', e: 'Exp_12_Worried' }
       ],
       player_win_closed: [
@@ -129,17 +129,17 @@
         { t: 'Thua mất rồi… Thôi, chơi lại ván nữa đi!', e: 'Exp_12_Worried' }
       ],
       player_lose: [
-        { t: 'Hì hì, đoán sai rồi nha! Vật đang ở tay {secret_label} đó — được cộng thêm một trái tim rồi, chơi tiếp không?', e: 'Exp_05_WinkTease' },
+        { t: 'Hì hì, đoán sai rồi nha! Vật đang giấu ở bên kia đó — được cộng thêm một trái tim rồi, chơi tiếp không?', e: 'Exp_05_WinkTease' },
         { t: 'Thấy chưa, mình bịp giỏi lắm đó! Thêm một trái tim rồi nha, ván nữa nhé?', e: 'Exp_06_TongueBleh' },
         { t: 'Ngây thơ quá đi! Thêm một trái tim cho cậu rồi đó, chơi lại ván nữa đi!', e: 'Exp_02_BigLaugh' }
       ],
       player_lose_high_affection: [
         { t: 'Hì hì, lại đoán sai nữa rồi~ Thêm một nụ hôn gió với trái tim nữa cho cậu đó, chơi tiếp không?', e: 'Exp_16_KissPucker' },
-        { t: 'Đoán sai rồi nha cưng~ Vật ở tay {secret_label} đó, thêm một trái tim và nụ hôn gió nữa nè!', e: 'Exp_02_BigLaugh' }
+        { t: 'Đoán sai rồi nha cưng~ Vật đang giấu ở bên kia đó, thêm một trái tim và nụ hôn gió nữa nè!', e: 'Exp_02_BigLaugh' }
       ],
       reward_picked: [
-        { t: 'Aaa mất {item} thật rồi… Nhớ chơi lại để chuộc lại đấy nhé!', e: 'Exp_07_ShyBlush' },
-        { t: 'Món {item} bị lấy mất rồi… Thôi, ván sau chơi tiếp nha!', e: 'Exp_08_Pout' }
+        { t: 'Aaa mất món đồ đó thật rồi… Nhớ chơi lại để chuộc lại đấy nhé!', e: 'Exp_07_ShyBlush' },
+        { t: 'Món đồ đó bị lấy mất rồi… Thôi, ván sau chơi tiếp nha!', e: 'Exp_08_Pout' }
       ],
       reward_skipped: [
         { t: 'May quá, được tha cho rồi! Ván sau chơi tiếp nha!', e: 'Exp_05_WinkTease' }
@@ -226,20 +226,48 @@
     return window.sparkleExpressions || null;
   }
 
-  function activeModelKeySafe() {
+  // ─────────────────────────── Heart_Prop trong lòng bàn tay ───────────────────────────
+  // Prop 3D dùng chung (window.sparkleHeartProp) chỉ hiện khi đoán ĐÚNG, gắn vào
+  // xương cổ tay của bàn tay đang mở (reveal_left/reveal_right). Mọi pha còn lại
+  // (Idle, Kéo – Búa – Bao, giấu tay, đoán sai, đóng bảng, hết ván) đều ẩn.
+  function getHeartPropApi() {
+    return window.sparkleHeartProp || null;
+  }
+
+  function hideHeartPropSafe(reason) {
+    var hp = getHeartPropApi();
+    if (!hp) return false;
     try {
-      if (window.sparkleApp && typeof window.sparkleApp.activeModelKey === 'function') {
-        var k = window.sparkleApp.activeModelKey();
-        if (k) return k;
+      if (typeof hp.hide === 'function') return !!hp.hide(reason || 'guess_hide');
+      if (typeof hp.reset === 'function') return !!hp.reset(reason || 'guess_hide');
+    } catch (_) {}
+    return false;
+  }
+
+  function revealHeartPropSafe(round) {
+    if (!round || round.outcome !== 'player_win' || !round.chosen || round.chosen !== round.secretHand) {
+      hideHeartPropSafe('wrong_guess');
+      return false;
+    }
+    var hp = getHeartPropApi();
+    if (!hp) return false;
+    try {
+      if (typeof hp.ensureLoaded === 'function') {
+        var lp = hp.ensureLoaded();
+        if (lp && typeof lp.then === 'function') lp.then(function () {}, function () {});
+      }
+      if (typeof hp.startReveal === 'function') {
+        var p = hp.startReveal(round.secretHand, {
+          roundId: round.id,
+          motionId: round.revealMotionId,
+          hand: round.secretHand,
+          chosen: round.chosen
+        });
+        if (p && typeof p.then === 'function') p.then(function () {}, function () {});
+        return true;
       }
     } catch (_) {}
-    try {
-      if (window.sparkleMMD && typeof window.sparkleMMD.getModelKey === 'function') {
-        var mk = window.sparkleMMD.getModelKey();
-        if (mk) return mk;
-      }
-    } catch (_) {}
-    return 'sparkle';
+    return false;
   }
 
   function is3dMode() {
@@ -654,12 +682,24 @@
     if (ctl && typeof ctl.setExpression === 'function') {
       try {
         if (typeof ctl.isFaceRigReady !== 'function' || ctl.isFaceRigReady()) {
-          var res = ctl.setExpression(id, {
+          var setOpts = {
             intensity: 1,
             fadeMs: (opts.fadeMs !== undefined && opts.fadeMs !== null) ? opts.fadeMs : 200,
             holdMs: (opts.holdMs !== undefined) ? opts.holdMs : null,
             source: opts.source || 'guess'
-          });
+          };
+          // Ưu tiên API setExpression của mmd_controller: nó còn huỷ timer reset
+          // 6.2s còn sót lại từ triggerPose của sayLine (nếu không, timer cũ có
+          // thể bắn resetExpressionNow và xoá mất biểu cảm guess:idle sau khi ván
+          // kết thúc).
+          var mmdSet = window.sparkleMMD;
+          var res = null;
+          if (mmdSet && typeof mmdSet.setExpression === 'function' &&
+              typeof mmdSet.getExpressionController === 'function' &&
+              mmdSet.getExpressionController() === ctl) {
+            res = mmdSet.setExpression(id, setOpts);
+          }
+          if (!res) res = ctl.setExpression(id, setOpts);
           if (res) return true;
         }
       } catch (_) {}
@@ -797,14 +837,7 @@
     if (els.status) els.status.textContent = String(text == null ? '' : text);
   }
 
-  // ─────────────────────────── Hội thoại (LLM + TTS qua chat_app) ───────────────────────────
-
-  function personaLine() {
-    if (activeModelKeySafe() === 'evanescia') {
-      return 'Evanescia — Trọng Tài Trò Chơi Ảo Nguyệt của Planarcadia, dịu dàng, thanh lịch, điềm tĩnh, xưng "tôi" và gọi người dùng là "bạn" hoặc "Gấu Mèo Nhỏ".';
-    }
-    return 'Sparkle — cô bạn đồng hành AI tinh nghịch, hoạt bát, ấm áp, xưng "mình" và gọi người dùng là "cậu".';
-  }
+  // ─────────────────────────── Hội thoại (câu local đã pre-render + TTS qua chat_app) ───────────────────────────
 
   function outcomeLabel(outcome) {
     if (outcome === 'player_win') return 'Bạn đoán đúng';
@@ -859,48 +892,6 @@
     return ctx;
   }
 
-  function buildPrompt(ctx, kind) {
-    var lines = [];
-    lines.push('[[AUTO]] [Sự kiện mini-game Đoán Tay (Thật Hay Bịp?) — KHÔNG phải tin nhắn mới của người dùng]');
-    lines.push('Bạn là ' + personaLine());
-    lines.push('Người dùng đang chơi mini-game Đoán Tay (Thật Hay Bịp?) với bạn ngay trong ứng dụng: bạn giấu một món đồ nhỏ vào một bàn tay, rồi để lộ các dấu hiệu khuôn mặt/ánh mắt; người dùng quan sát và đoán vật đang ở bàn tay nào (trái hay phải). Hãy nhập vai nhân vật và phản ứng tự nhiên bằng tiếng Việt.');
-    lines.push('');
-    lines.push('[NGỮ CẢNH CÓ CẤU TRÚC — JSON]');
-    lines.push(JSON.stringify(ctx, null, 2));
-    lines.push('');
-    lines.push('[YÊU CẦU]');
-    lines.push('- Chỉ nói 1–2 câu tiếng Việt tự nhiên, ngắn gọn (tối đa khoảng 30 từ), đúng tính cách và cách xưng hô của nhân vật.');
-    lines.push('- Không nhắc tới JSON, hệ thống, AI, prompt hay mini-game dưới góc độ kỹ thuật.');
-    if (kind === 'hint') {
-      lines.push('- Bạn vừa giấu tay xong và đang chờ người dùng đoán. Hãy thả một câu gợi ý ngắn, mơ hồ, tinh nghịch để người dùng quan sát biểu cảm/ánh mắt của bạn.');
-      lines.push('- TUYỆT ĐỐI KHÔNG nói thẳng đáp án, không nói vật đang ở tay trái hay tay phải, không nói mình đang bịp hay đang nói thật. Không đọc các trường secret_hand / is_bluffing / facial_tell trong JSON.');
-    } else if (kind === 'pressure_check') {
-      lines.push('- Người dùng vừa bấm "Gây áp lực" để xem bạn có lộ sơ hở không. Hãy phản ứng ngay theo pressure_result trong JSON: nếu "exposed" thì lúng túng, đỏ mặt, suýt lộ; nếu "bluff_calm" thì tỏ ra bình tĩnh, đắc chí, cười nhẹ; nếu "honest_calm" thì thoải mái, tinh nghịch.');
-      lines.push('- Không nói thẳng đáp án hay tiết lộ mình đang bịp hay nói thật.');
-    } else if (kind === 'player_win_pick') {
-      lines.push('- Bạn vừa bị đoán trúng tay giấu vật nên THUA ván này và phải để người dùng chọn một món đồ đang mặc làm phần thưởng. Hãy phản ứng tiếc nuối, nhõng nhẽo hoặc tinh nghịch vì thua và mời người dùng chọn một món (bảng chọn phần thưởng đang mở ngay dưới câu nói của bạn).');
-    } else if (kind === 'player_win_no_items') {
-      lines.push('- Bạn THUA ván này (bị đoán trúng tay giấu vật) nhưng trên người hiện không còn món đồ nào có thể cởi hoặc đưa được. Hãy phản ứng thua cuộc thật hài hước, tinh nghịch và rủ người dùng chơi lại ván nữa.');
-    } else if (kind === 'player_win_streak_one') {
-      lines.push('- Bạn THUA ván này (bị đoán trúng tay giấu vật). Tuy nhiên chế độ chuỗi thắng đang bật và người dùng mới thắng ' + (ctx.streak && ctx.streak.wins ? ctx.streak.wins : 1) + ' ván (cần ' + (CFG.streakRequired || 2) + ' ván liên tiếp mới được nhận thưởng). Hãy phản ứng tiếc nuối pha chút thách thức, nhắc người dùng phải thắng thêm ván liên tiếp nữa mới có thưởng.');
-    } else if (kind === 'player_win_closed') {
-      lines.push('- Bạn THUA ván này (bị đoán trúng tay giấu vật). Hãy phản ứng tiếc nuối hoặc tinh nghịch vì thua và rủ người dùng chơi lại ván nữa.');
-    } else if (kind === 'player_lose') {
-      lines.push('- Bạn THẮNG ván này vì người dùng đoán sai (vật đang giấu ở tay kia). Bạn vừa được cộng thêm 1 trái tim yêu thích (affection_hearts hiện tại là ' + (ctx.affection_hearts | 0) + '). Hãy trêu ghẹo thật vui vẻ, đắc chí hoặc đáng yêu và rủ người dùng chơi tiếp; có thể nhắc vật đang ở tay nào.');
-    } else if (kind === 'player_lose_high_affection') {
-      lines.push('- Bạn THẮNG ván này vì người dùng đoán sai (vật đang giấu ở tay kia). Bạn vừa được cộng thêm 1 trái tim yêu thích và affection_hearts hiện đã >= ' + (CFG.highAffectionThreshold || 5) + '. Hãy trêu ngọt ngào, thân mật, thả một nụ hôn gió hoặc câu cưng chiều thật đáng yêu rồi rủ chơi tiếp.');
-    } else if (kind === 'reward_picked') {
-      var pickedLabel = ctx.reward && ctx.reward.label ? ctx.reward.label : 'món đồ';
-      lines.push('- Bạn vừa phải cởi và đưa món "' + pickedLabel + '" cho người dùng sau khi thua ván Đoán Tay. Hãy phản ứng ngay với việc vừa mất món đồ đó (tiếc nuối, ngại ngùng hoặc trêu lại tùy tính cách) trong 1–2 câu thật ngắn.');
-      if (ctx.reward && ctx.reward.was_inner) lines.push('- Món vừa cởi là đồ lót / đồ nhạy cảm: hãy tỏ ra bối rối, xấu hổ, che giấu.');
-      if (ctx.reward && ctx.reward.remaining_count === 0) lines.push('- Trên người bạn hiện không còn món đồ nào khác có thể cởi: hãy phản ứng bất lực, hài hước.');
-    } else if (kind === 'reward_skipped') {
-      lines.push('- Bạn THUA ván này nhưng người dùng đã tha, không lấy món đồ nào. Hãy thở phào nhẹ nhõm, trêu lại nhẹ nhàng và rủ chơi lại ván nữa.');
-    }
-    lines.push('- Trả lời đúng định dạng JSON director (emotion/style/text) như bình thường.');
-    return lines.join('\n');
-  }
-
   function pickLocalLine(kind, ctx) {
     var list = CFG.localLines[kind] || CFG.localLines.hint;
     var idx = Math.floor(Math.random() * list.length);
@@ -945,24 +936,18 @@
     return { clean: clean, exp: tags[0], tags: tags };
   }
 
-  function llmConfigured() {
-    try {
-      var app = window.sparkleApp;
-      var cfg = app && typeof app.getConfig === 'function' ? app.getConfig() : null;
-      if (!cfg) return true; // Chưa tải config → thử gọi, lỗi sẽ tự fallback câu cục bộ.
-      return !!cfg.has_api_key;
-    } catch (_) {
-      return true;
-    }
-  }
-
-  // Gửi sự kiện tới LLM (kèm JSON ngữ cảnh nhúng thẳng vào message vì /api/chat chỉ
-  // nhận { message, images }; field guess_context gửi kèm để tiện debug) + TTS.
-  // Biểu cảm do mini-game chỉ định (dlgOpts.presetExpr) luôn được ưu tiên hơn tag
-  // [exp:...] của LLM để chuỗi facial tell / outcome luôn đúng thiết kế.
+  // Phát câu local đã pre-render cho mini-game (không gọi LLM /api/chat).
+  // Biểu cảm do mini-game chỉ định (dlgOpts.presetExpr) luôn được ưu tiên.
   function triggerGuessDialogue(kind, round, extra, dlgOpts) {
     dlgOpts = dlgOpts || {};
     extra = extra || {};
+    // Nếu engine kèo cược đang giữ biểu cảm / chờ trả về idle (vd sau khi thua kèo),
+    // nhả lock để câu thoại thắng thường của host tự đặt biểu cảm.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.onHostOutcomeDialogue === 'function') {
+        window.sparkleWager.onHostOutcomeDialogue('guess', kind);
+      }
+    } catch (_) {}
     var seq = ++dialogueSeq;
     var ctx = buildContext(kind, round, extra);
     var fallback = pickLocalLine(kind, ctx);
@@ -1093,37 +1078,8 @@
       return doDeliver(clean, sp, expr, source || 'local');
     }
 
-    if (!llmConfigured()) {
-      return Promise.resolve(deliver(fallback.t, fallback.t, presetExpr, 'local'));
-    }
-
-    var prompt = buildPrompt(ctx, kind);
-    state.lastDialogue.prompt = prompt;
-    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () {
-      try { ctrl.abort(); } catch (_) {}
-    }, Math.max(3000, Number(CFG.dialogueTimeoutMs) || 20000)) : null;
-
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: prompt, guess_context: ctx }),
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (resp) {
-      if (timer) clearTimeout(timer);
-      if (!resp.ok) throw new Error('http_' + resp.status);
-      return resp.json();
-    }).then(function (data) {
-      if (seq !== dialogueSeq) return null;
-      if (data && data.ok && data.reply && !/^\[PASS\]\s*$/i.test(String(data.reply).trim())) {
-        return deliver(data.reply, data.speech_text || data.reply, presetExpr, 'llm');
-      }
-      return deliver(fallback.t, fallback.t, presetExpr, 'local');
-    }).catch(function () {
-      if (timer) clearTimeout(timer);
-      if (seq !== dialogueSeq) return null;
-      return deliver(fallback.t, fallback.t, presetExpr, 'local');
-    });
+    // Thoại mini-game chỉ dùng câu local đã pre-render (không gọi LLM /api/chat).
+    return Promise.resolve(deliver(fallback.t, fallback.t, presetExpr, 'local'));
   }
 
   // ─────────────────────────── Nạp trước VMD ───────────────────────────
@@ -1140,6 +1096,14 @@
         if (p && typeof p.then === 'function') p.then(function () {}, function () {});
       } catch (_) {}
     });
+    // Nạp sẵn prop trái tim dùng chung để lần đoán đúng đầu tiên hiện tức thì.
+    try {
+      var hp = getHeartPropApi();
+      if (hp && typeof hp.ensureLoaded === 'function') {
+        var hpP = hp.ensureLoaded();
+        if (hpP && typeof hpP.then === 'function') hpP.then(function () {}, function () {});
+      }
+    } catch (_) {}
   }
 
   function clearRoundTimers(r) {
@@ -1194,6 +1158,7 @@
     r.stage = 'intro';
     r.introMotionId = 'guess_intro_' + r.id;
     r.motionId = r.introMotionId;
+    hideHeartPropSafe('intro');
     var fallbackMs = ((Number(vmd.durationMs) || 1500) + (Number(CFG.introSafetyMarginMs) || 250));
     var mmd = is3dLoaded();
     if (mmd) {
@@ -1252,6 +1217,7 @@
     var vmd = CFG.vmds.hideHoldLoop;
     r.holdMotionId = 'guess_hold_' + r.id;
     r.motionId = r.holdMotionId;
+    hideHeartPropSafe('hold');
     var mmd = is3dLoaded();
     if (mmd) {
       r.holdAttempted = true;
@@ -1381,6 +1347,7 @@
     r.pressureUsed = true;
     r.pressureUsedAt = Date.now();
     r.timeline.pressureUsedAt = r.pressureUsedAt;
+    hideHeartPropSafe('pressure');
     updateButtons(); // disable nút Gây áp lực ngay sau click đầu tiên
     notifyIgnore();
 
@@ -1598,6 +1565,12 @@
     if (hand !== 'left' && hand !== 'right') return false;
     var r = state.round;
     if (!r || state.phase !== 'guessing' || !state.busy || r.chosen || r.finished) return false;
+    // Người chơi bấm chọn tay khi đề nghị cược đang mở → huỷ đề nghị và chơi tiếp.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.isProposalOpen === 'function' && window.sparkleWager.isProposalOpen()) {
+        if (typeof window.sparkleWager.cancelProposal === 'function') window.sparkleWager.cancelProposal('hand_chosen');
+      }
+    } catch (_) {}
     var seq = r.seq;
     var now = Date.now();
 
@@ -1606,6 +1579,7 @@
     r.chosenAt = now;
     r.timeline.chosenAt = now;
     r.outcome = hand === r.secretHand ? 'player_win' : 'player_lose';
+    if (r.outcome !== 'player_win') hideHeartPropSafe('wrong_guess');
     var wasPressureStage = r.stage === 'pressure';
     r.stage = 'reveal';
     state.phase = 'reveal';
@@ -1664,12 +1638,14 @@
               });
             } else {
               r.revealPlayed = false;
+              hideHeartPropSafe('reveal_null');
               if (!r.revealDone) scheduleRevealDoneFallback(r, 'play_null', 700);
             }
           }, function (err) {
             if (seq !== state.roundSeq || state.round !== r) return;
             r.revealPlayed = false;
             r.revealError = String(err && err.message ? err.message : err || 'reveal_failed');
+            hideHeartPropSafe('reveal_error');
             console.warn('[Guess] Không phát được VMD lật tay:', r.revealError);
             if (!r.revealDone) scheduleRevealDoneFallback(r, 'play_error', revealMs + 1100);
           });
@@ -1691,12 +1667,21 @@
         }
       } catch (err) {
         r.revealError = String(err && err.message ? err.message : err || 'reveal_failed');
+        hideHeartPropSafe('reveal_error');
         console.warn('[Guess] Không phát được VMD lật tay:', r.revealError);
         scheduleRevealDoneFallback(r, 'play_error', revealMs + 1100);
       }
     } else {
       r.revealSkipped = is3dMode() ? '3d_not_loaded' : 'not_3d';
       scheduleRevealDoneFallback(r, r.revealSkipped, revealMs + 1100);
+    }
+
+    // (2b) Heart_Prop: chỉ gắn vào lòng bàn tay secretHand và lộ diện khi đoán
+    // ĐÚNG, đồng bộ theo mốc VMD reveal (t=0.72s). Đoán sai: giữ ẩn hoàn toàn.
+    if (r.outcome === 'player_win' && mmd && r.revealVmd) {
+      revealHeartPropSafe(r);
+    } else {
+      hideHeartPropSafe(r.outcome === 'player_win' ? 'no_reveal_vmd' : 'wrong_guess');
     }
 
     // (3) Mốc revealTimestamp (0.8s): hiện badge TRƯỚC rồi mới gọi thoại + biểu cảm.
@@ -1725,19 +1710,47 @@
     var secretSide = handSideLabel(secret);
     var secretIcon = secret === 'right' ? '🫲' : '🫱';
     var isWin = r.outcome === 'player_win';
+    // Đoán sai: lòng bàn tay mở ra phải trống trơn trước khi trêu + cộng +1 ❤️.
+    if (!isWin) hideHeartPropSafe('wrong_guess');
     r.winStreakBefore = state.winStreak | 0;
+
+    // Kèo cược lớn (nếu ván này là ván cược): xử lý ngay khi lộ kết quả.
+    // - Nhân vật thắng (player_lose): KHÔNG cộng +1 ❤️ thường; engine trao thưởng cược.
+    // - Người chơi thắng: giữ cọc + picker thường (1 món thêm); engine lo thoại thua kèo.
+    var wagerApi = window.sparkleWager || null;
+    var wagerReveal = null;
+    if (wagerApi && typeof wagerApi.onRoundRevealed === 'function') {
+      try {
+        wagerReveal = wagerApi.onRoundRevealed('guess', {
+          roundId: r.id, outcome: r.outcome,
+          playerMove: chosen || '', charMove: secret || '',
+          isBluffing: !!r.isBluffing
+        });
+      } catch (e) {
+        console.warn('[Guess] Lỗi xử lý kèo cược:', e && e.message ? e.message : e);
+        wagerReveal = null;
+      }
+    }
+    var isWagerCharWin = !!(wagerReveal && wagerReveal.mode === 'wager_character_win');
+    var isWagerPlayerWin = !!(wagerReveal && wagerReveal.mode === 'wager_player_win');
+    r.wagerMode = wagerReveal ? wagerReveal.mode : 'normal';
+    r.wagerReveal = wagerReveal;
 
     // 1) Hiện kết quả TRƯỚC (badge + cập nhật tim nếu đoán sai).
     if (els.secretPick) els.secretPick.textContent = secretIcon + ' Tay ' + secretSide + ' ✓';
     if (isWin) {
       r.winStreakAfter = r.winStreakBefore + 1;
       state.winStreak = r.winStreakAfter;
-      r.rewardThresholdMet = !state.streakMode || state.winStreak >= (CFG.streakRequired || 2);
+      r.rewardThresholdMet = isWagerPlayerWin ? true : (!state.streakMode || state.winStreak >= (CFG.streakRequired || 2));
       r.heartsAfter = state.hearts | 0;
       r.heartsAwarded = 0;
-      showBadge('win', '🎉 Bạn đoán đúng!', 'Vật đang ở tay ' + secretSide + ' — nhân vật thua rồi!');
+      showBadge('win', '🎉 Bạn đoán đúng!', isWagerPlayerWin
+        ? 'Vật đang ở tay ' + secretSide + ' — bạn thắng kèo cược lớn rồi!'
+        : 'Vật đang ở tay ' + secretSide + ' — nhân vật thua rồi!');
       showFloatHeart();
-      if (state.streakMode && !r.rewardThresholdMet) {
+      if (isWagerPlayerWin) {
+        setStatus('🎉 Bạn thắng kèo cược lớn! Giữ cọc + chọn thêm 1 món.');
+      } else if (state.streakMode && !r.rewardThresholdMet) {
         setStatus('Bạn đoán đúng! Chuỗi thắng ' + state.winStreak + '/' + (CFG.streakRequired || 2) + ' — thắng thêm ván nữa để nhận thưởng!');
       } else {
         setStatus('Bạn đoán đúng! Nhân vật thua rồi!');
@@ -1746,11 +1759,18 @@
       r.winStreakAfter = 0;
       state.winStreak = 0;
       r.rewardThresholdMet = false;
-      addHearts(1); // +1 ❤️ hiện trên HUD #rps-heart-pill / #rps-hearts-float
-      r.heartsAfter = state.hearts | 0;
-      r.heartsAwarded = 1;
-      showBadge('lose', '😜 Bạn đoán sai!', 'Tay bạn chọn là tay rỗng — vật đang giấu ở tay ' + secretSide + '!');
-      setStatus('Bạn đoán sai — +1 ❤️');
+      if (isWagerCharWin) {
+        r.heartsAfter = state.hearts | 0;
+        r.heartsAwarded = 0;
+        showBadge('lose', '😱 Thua kèo cược lớn!', 'Tay bạn chọn là tay rỗng — vật đang giấu ở tay ' + secretSide + '!');
+        setStatus('Bạn đoán sai — thua kèo cược lớn!');
+      } else {
+        addHearts(1); // +1 ❤️ hiện trên HUD #rps-heart-pill / #rps-hearts-float
+        r.heartsAfter = state.hearts | 0;
+        r.heartsAwarded = 1;
+        showBadge('lose', '😜 Bạn đoán sai!', 'Tay bạn chọn là tay rỗng — vật đang giấu ở tay ' + secretSide + '!');
+        setStatus('Bạn đoán sai — +1 ❤️');
+      }
     }
     r.badgeShownAt = Date.now();
     r.timeline.badgeShownAt = r.badgeShownAt;
@@ -1761,7 +1781,7 @@
       phase: 'revealed', roundId: r.id,
       chosen: chosen, secretHand: secret, isBluffing: !!r.isBluffing,
       outcome: r.outcome, revealedAt: r.revealedAt, revealSource: r.revealSource,
-      revealed: true, badgeShownAt: r.badgeShownAt,
+      revealed: true, badgeShownAt: r.badgeShownAt, wagerMode: r.wagerMode,
       hearts: state.hearts | 0, heartsAwarded: r.heartsAwarded, heartsAfter: r.heartsAfter,
       winStreak: state.winStreak | 0, winStreakBefore: r.winStreakBefore, winStreakAfter: r.winStreakAfter,
       streakMode: !!state.streakMode, streakRequired: CFG.streakRequired || 2,
@@ -1786,6 +1806,27 @@
     if (!r || seq !== state.roundSeq || state.round !== r || r.finished) return;
 
     if (r.outcome === 'player_lose') {
+      if (r.wagerMode === 'wager_character_win') {
+        // CASE A: engine tự thưởng + phát thoại + VMD ăn mừng (VMD ăn mừng chờ
+        // revealDone để không cắt màn lật tay). Chờ kết toán xong mới kết thúc ván.
+        r.outcomeDialogueKind = 'wager_character_win';
+        r.outcomeExpression = 'Exp_05_WinkTease';
+        r.outcomeVariant = 'wager';
+        var wr = r.wagerReveal;
+        var doneWagerCharWin = function () {
+          if (seq !== state.roundSeq || state.round !== r || r.finished) return;
+          r.readyToFinish = true;
+          maybeFinishRound(seq);
+        };
+        if (wr && wr.done && typeof wr.done.then === 'function') wr.done.then(doneWagerCharWin, doneWagerCharWin);
+        else doneWagerCharWin();
+        // Lưới an toàn: không để ván kẹt nếu kết toán gặp sự cố.
+        setTimeout(function () {
+          if (seq !== state.roundSeq || state.round !== r || r.finished || r.readyToFinish) return;
+          doneWagerCharWin();
+        }, 16000);
+        return;
+      }
       var high = (state.hearts | 0) >= (CFG.highAffectionThreshold || 5);
       var kind = high ? 'player_lose_high_affection' : 'player_lose';
       // Khi affectionHearts >= 5: luôn thả Exp_16_KissPucker (yêu thương, ngọt ngào).
@@ -1799,7 +1840,62 @@
       r.outcomeDialogueKind = kind;
       r.readyToFinish = true;
       triggerGuessDialogue(kind, r, {}, { presetExpr: exprLose });
+      // VMD ăn mừng sau reveal, song song với thoại thắng thường (+1 ❤️).
+      // Thành công khi bịp (r.isBluffing) → ưu tiên smugTease.
+      try {
+        if (window.sparkleWager && typeof window.sparkleWager.onNormalCharacterWin === 'function') {
+          window.sparkleWager.onNormalCharacterWin('guess', {
+            heartsAfter: state.hearts | 0, isBluffing: !!r.isBluffing
+          });
+        }
+      } catch (_) {}
       maybeFinishRound(seq);
+      return;
+    }
+
+    // CASE B: người chơi thắng kèo cược lớn → giữ cọc + picker thường cho 1 món nữa
+    // (bỏ qua điều kiện chuỗi thắng vì đây là phần thưởng kèo cược).
+    if (r.wagerMode === 'wager_player_win') {
+      var itemsW = getEquippedItems();
+      r.rewardItems = itemsW;
+      r.outcomeExpression = 'Exp_11_Shock';
+      r.outcomeVariant = 'wager';
+      r.outcomeDialogueKind = 'wager_player_win';
+      r.rewardThresholdMet = true;
+      var sayWagerPlayerWin = function (remainingItems, panelClosed) {
+        try {
+          if (window.sparkleWager && typeof window.sparkleWager.onWagerPlayerWinDialogue === 'function') {
+            window.sparkleWager.onWagerPlayerWinDialogue('guess', {
+              remainingItems: remainingItems || [], panelClosed: !!panelClosed
+            });
+          }
+        } catch (_) {}
+      };
+      if (itemsW.length && state.panelOpen) {
+        // Mở outfit unequip picker (đồng bộ hiện có) cho 1 món thưởng thêm.
+        openRewardPicker(seq, itemsW);
+        sayWagerPlayerWin(itemsW, false);
+        // readyToFinish giữ false tới khi người chơi chọn / bỏ qua / đóng panel.
+      } else if (itemsW.length && !state.panelOpen) {
+        r.readyToFinish = true;
+        r.rewardSkipped = true;
+        if (r.rewardThresholdMet) {
+          r.winStreakResetFrom = state.winStreak | 0;
+          state.winStreak = 0;
+          renderStreak();
+        }
+        sayWagerPlayerWin(itemsW, true);
+        maybeFinishRound(seq);
+      } else {
+        r.readyToFinish = true;
+        if (r.rewardThresholdMet) {
+          r.winStreakResetFrom = state.winStreak | 0;
+          state.winStreak = 0;
+          renderStreak();
+        }
+        sayWagerPlayerWin([], false);
+        maybeFinishRound(seq);
+      }
       return;
     }
 
@@ -2020,6 +2116,7 @@
 
   function finishRound(rr) {
     if (!rr || rr.finished) return;
+    hideHeartPropSafe('round_end');
     rr.finished = true;
     rr.finishedAt = Date.now();
     rr.timeline.finishedAt = rr.finishedAt;
@@ -2029,11 +2126,15 @@
     state.playedAny = true;
 
     // Blend mượt về idle: panel còn mở → idle mapping; panel đã đóng → reset neutral.
+    // Nếu engine kèo cược / VMD ăn mừng đang sở hữu biểu cảm ('wager:*' / 'celebrate:*')
+    // thì KHÔNG ghi đè về idle — engine sẽ tự trả về idle khi kết toán / ăn mừng xong.
     var ctl = getCtl();
     try {
-      if (state.panelOpen && ctl && typeof ctl.isFaceRigReady === 'function' && ctl.isFaceRigReady()) {
+      var curSrc = ctl ? String(ctl.source || '') : '';
+      var engineOwned = /^(wager:|celebrate:)/.test(curSrc);
+      if (!engineOwned && state.panelOpen && ctl && typeof ctl.isFaceRigReady === 'function' && ctl.isFaceRigReady()) {
         ctl.playGuessMapping('idle', 'default', { fadeMs: 420, source: 'guess:idle' });
-      } else if (ctl && ctl.activeId && /^guess/.test(ctl.source || '') && typeof ctl.reset === 'function') {
+      } else if (!engineOwned && ctl && ctl.activeId && /^guess/.test(curSrc) && typeof ctl.reset === 'function') {
         ctl.reset({ fadeMs: 320, source: 'guess-end' });
       }
     } catch (_) {}
@@ -2057,8 +2158,17 @@
       winStreak: state.winStreak | 0, streakMode: !!state.streakMode,
       waitedSpeech: !!rr.waitedSpeech, speechTimedOut: !!rr.speechTimedOut,
       speechDoneAt: rr.speechDoneAt || 0,
+      wagerMode: rr.wagerMode || 'normal',
       dialogueKind: rr.outcomeDialogueKind || rr.lastDialogueKind || ''
     });
+    // Báo engine kèo cược: cập nhật chuỗi thua / cooldown / lên lịch rủ kèo ván sau.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.onRoundFinished === 'function') {
+        window.sparkleWager.onRoundFinished('guess', {
+          roundId: rr.id, outcome: rr.outcome, hearts: state.hearts | 0
+        });
+      }
+    } catch (_) {}
   }
 
   function maybeFinishRound(seq) {
@@ -2280,6 +2390,12 @@
         if (typeof rps.isOpen === 'function' && rps.isOpen() && typeof rps.close === 'function') rps.close();
       }
     } catch (_) {}
+    // Người chơi bấm "Ván mới" khi đề nghị cược đang mở → huỷ đề nghị và vào ván luôn.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.isProposalOpen === 'function' && window.sparkleWager.isProposalOpen()) {
+        if (typeof window.sparkleWager.cancelProposal === 'function') window.sparkleWager.cancelProposal('new_round');
+      }
+    } catch (_) {}
     preloadGuessVmds();
 
     var seq = ++state.roundSeq;
@@ -2358,8 +2474,17 @@
     state.lastDialogue = null;
     state.lastGlance = null;
 
+    // Báo engine kèo cược: nếu đang có activeWager cho Đoán Tay thì ván này là ván
+    // cược; đồng thời huỷ VMD ăn mừng / nhả biểu cảm cược cũ.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.onRoundStart === 'function') {
+        window.sparkleWager.onRoundStart('guess', { roundId: round.id });
+      }
+    } catch (_) {}
+
     hideBadge();
     hideFloatHeart();
+    hideHeartPropSafe('round_start');
     closeRewardPicker();
     resetHandHighlights();
     if (els.playerPick) els.playerPick.textContent = '—';
@@ -2504,6 +2629,17 @@
 
   function open() {
     if (!els.panel) return false;
+    // Ly Rượu Của Kẻ Ngốc đang chơi dở thì không mở; nếu chỉ đang mở (rảnh) thì đóng lại trước.
+    try {
+      var fl = window.sparkleFools;
+      if (fl) {
+        if (typeof fl.isBlockingAutoChat === 'function' && fl.isBlockingAutoChat()) {
+          showGuessToast('Ly Rượu Của Kẻ Ngốc đang chơi dở — hoàn tất ván đó trước nhé!');
+          return false;
+        }
+        if (typeof fl.isOpen === 'function' && fl.isOpen() && typeof fl.close === 'function') fl.close();
+      }
+    } catch (_) {}
     // Cấm 2 mini-game chạy đồng thời: Kéo – Búa – Bao đang chơi dở thì không mở;
     // Kéo – Búa – Bao chỉ đang mở (rảnh) thì đóng lại trước khi mở Đoán Tay.
     try {
@@ -2517,6 +2653,7 @@
       }
     } catch (_) {}
     if (isOpen()) return true;
+    hideHeartPropSafe('panel_open');
     state.panelOpen = true;
     els.panel.classList.remove('hidden');
     if (els.toggle) {
@@ -2550,11 +2687,14 @@
         syncRewardPickerWithOutfit();
       }
     }
-    // Lúc rảnh: biểu cảm idle thân thiện (source 'guess:idle').
+    // Lúc rảnh: biểu cảm idle thân thiện (source 'guess:idle'), trừ khi engine kèo cược
+    // / VMD ăn mừng đang sở hữu biểu cảm.
     if (state.phase === 'idle' && !state.busy) {
       var ctl = getCtl();
       try {
-        if (ctl && typeof ctl.isFaceRigReady === 'function' && ctl.isFaceRigReady() && typeof ctl.playGuessMapping === 'function') {
+        if (ctl && !/^(wager:|celebrate:)/.test(String(ctl.source || '')) &&
+            typeof ctl.isFaceRigReady === 'function' && ctl.isFaceRigReady() &&
+            typeof ctl.playGuessMapping === 'function') {
           ctl.playGuessMapping('idle', 'default', { fadeMs: 320, source: 'guess:idle' });
         }
       } catch (_) {}
@@ -2569,6 +2709,8 @@
 
   function close() {
     if (!els.panel) return false;
+    // Đóng bảng luôn reset Heart_Prop về trạng thái ẩn, kể cả khi đang lật tay dở.
+    hideHeartPropSafe('panel_close');
     if (!isOpen()) {
       state.panelOpen = false;
       return false;
@@ -2766,12 +2908,14 @@
 
     ['sparkle:mmd-loaded', 'sparkle:mmd-model-changed'].forEach(function (evt) {
       window.addEventListener(evt, function () {
+        hideHeartPropSafe(evt);
         preloadGuessVmds();
         if (isOpen()) positionPanel();
       });
     });
     ['sparkle:mmd-disposed', 'sparkle:view-mode'].forEach(function (evt) {
       window.addEventListener(evt, function () {
+        hideHeartPropSafe(evt);
         if (isOpen()) positionPanel();
       });
     });
@@ -2788,6 +2932,7 @@
       if (shot && !shot.classList.contains('hidden')) return;
       var modal = document.querySelector('.modal-backdrop:not(.hidden)');
       if (modal) return;
+      try { if (window.sparkleWager && typeof window.sparkleWager.isProposalOpen === 'function' && window.sparkleWager.isProposalOpen()) return; } catch (_) {}
       close();
     });
 
@@ -2820,6 +2965,15 @@
     // Kéo – Búa – Bao mở panel → đóng Đoán Tay nếu đang rảnh (backup cho open()).
     window.addEventListener('sparkle:rps-panel', function (ev) {
       if (!(ev && ev.detail && ev.detail.open)) return;
+      hideHeartPropSafe('rps_panel');
+      if (state.busy || state.phase !== 'idle') return;
+      if (isOpen()) close();
+    });
+
+    // Ly Rượu Của Kẻ Ngốc mở panel → đóng Đoán Tay nếu đang rảnh (backup cho open()).
+    window.addEventListener('sparkle:fools-panel', function (ev) {
+      if (!(ev && ev.detail && ev.detail.open)) return;
+      hideHeartPropSafe('fools_panel');
       if (state.busy || state.phase !== 'idle') return;
       if (isOpen()) close();
     });
@@ -3027,6 +3181,7 @@
           outcomeVariant: r.outcomeVariant || '',
           outcomeDialogueKind: r.outcomeDialogueKind || '',
           outcomeStage: r.outcomeStage || '',
+          wagerMode: r.wagerMode || 'normal',
           rewardItems: (r.rewardItems || []).map(function (x) { return { piece: x.piece, family: x.family, label: x.label }; }),
           rewardPicked: r.rewardPicked ? JSON.parse(JSON.stringify(r.rewardPicked)) : null,
           rewardSkipped: !!r.rewardSkipped,
@@ -3081,6 +3236,12 @@
         lastGlance: state.lastGlance || getGlanceInfoSafe(),
         glance: getGlanceInfoSafe(),
         activeExpression: activeExpr,
+        heart: (function () {
+          try {
+            var hp = getHeartPropApi();
+            return hp && typeof hp.getState === 'function' ? hp.getState() : null;
+          } catch (_) { return null; }
+        })(),
         isBlockingAutoChat: !!state.busy || state.phase !== 'idle',
         initialized: !!state.initialized
       };

@@ -28,12 +28,20 @@
     <button id="btn-tb-chat" type="button" data-tip="Trò chuyện" title="Bật / Tắt khung trò chuyện (Ctrl+Shift+C)">💬</button>
     <button id="btn-tb-poke" type="button" data-tip="Tương tác" title="Tương tác nhanh với nhân vật (biểu cảm, chạm, chụp ảnh)">✨</button>
     <button id="btn-tb-action" type="button" data-tip="Động tác &amp; Nhảy" title="Động tác &amp; Nhảy theo nhạc (chế độ 3D)">🎬</button>
-    <button id="btn-tb-rps" type="button" data-tip="Kéo Búa Bao" title="Chơi Kéo – Búa – Bao với nhân vật" aria-expanded="false" aria-controls="rps-panel">✊</button>
-    <button id="btn-tb-guess" type="button" data-tip="Đoán Tay" title="Đoán Tay (Thật Hay Bịp?) — Nhìn mặt đoán tay giấu vật" aria-expanded="false" aria-controls="guess-panel">🤚</button>
     <button id="btn-tb-characters" type="button" data-tip="Nhân vật" title="Quản lý nhân vật & thẻ nhân vật">🎴</button>
     <button id="btn-tb-screenshot" type="button" data-tip="Chụp màn hình" title="Chụp màn hình (Ctrl+Shift+S)">📷</button>
     <span class="tb-sep" aria-hidden="true"></span>
     <button id="btn-tb-settings" type="button" data-tip="Cài đặt" title="Cài đặt API Key, Giọng nói, Tự động trò chuyện &amp; Trí nhớ">⚙️</button>
+  </div>
+
+  <!-- Khung trò chơi nhỏ: gom các nút mini-game vào khung riêng thay vì nằm lẫn trên thanh tác vụ chính -->
+  <div id="sparkle-game-frame" class="glass-pill game-frame" role="group" aria-label="Trò chơi nhỏ" aria-hidden="true">
+    <div class="game-frame-title" aria-hidden="true">Trò chơi</div>
+    <div class="game-frame-buttons">
+      <button id="btn-tb-rps" type="button" class="game-btn" data-tip="Kéo Búa Bao" title="Chơi Kéo – Búa – Bao với nhân vật" aria-expanded="false" aria-controls="rps-panel"><span class="game-btn-ico" aria-hidden="true">✊</span><span class="game-btn-name">Kéo Búa Bao</span></button>
+      <button id="btn-tb-guess" type="button" class="game-btn" data-tip="Đoán Tay" title="Đoán Tay (Thật Hay Bịp?) — Nhìn mặt đoán tay giấu vật" aria-expanded="false" aria-controls="guess-panel"><span class="game-btn-ico" aria-hidden="true">🤚</span><span class="game-btn-name">Đoán Tay</span></button>
+      <button id="btn-tb-fools" type="button" class="game-btn" data-tip="Ly Rượu Kẻ Ngốc" title="Ly Rượu Của Kẻ Ngốc — Reflux v3: 3 ly trên mâm bar, 9 loại thẻ chiến thuật, đặt cược trang phục và thương lượng trả đồ" aria-expanded="false" aria-controls="fools-panel"><span class="game-btn-ico" aria-hidden="true">🍸</span><span class="game-btn-name">Ly Rượu</span></button>
+    </div>
   </div>
 
   <!-- Persistent affection hearts HUD (dùng chung cho Kéo – Búa – Bao & Đoán Tay) -->
@@ -43,6 +51,24 @@
       <span id="rps-hearts-count">0</span>
     </span>
     <span id="rps-hearts-float" class="hidden" aria-hidden="true">+1 ❤️</span>
+    <span id="wager-hud-badge" class="wager-hud-badge hidden" role="status" aria-live="polite">🔥 ĐANG CƯỢC LỚN — Cọc: <span id="wager-ante-label">—</span></span>
+    <span id="wager-x2-float" class="wager-x2-float hidden" aria-hidden="true">x2 ❤️</span>
+  </div>
+
+  <!-- Compact proactive wager proposal (shared by both mini-games) -->
+  <div id="wager-proposal" class="glass-panel hidden" role="dialog" aria-label="Đề nghị cược lớn">
+    <div class="wager-proposal-head">
+      <span class="wager-proposal-ico" aria-hidden="true">🔥</span>
+      <div class="wager-proposal-titles">
+        <div class="wager-proposal-title">Thêm Cược?</div>
+        <div class="wager-proposal-sub" id="wager-proposal-ante">Cọc trước: —</div>
+      </div>
+    </div>
+    <div class="wager-proposal-text" id="wager-proposal-text">Nhân vật đang rủ bạn cược lớn...</div>
+    <div class="wager-proposal-actions">
+      <button type="button" id="wager-accept-btn" class="wager-accept-btn">Nhận kèo</button>
+      <button type="button" id="wager-decline-btn" class="wager-decline-btn">Từ chối</button>
+    </div>
   </div>
 
   <!-- Rock-Paper-Scissors mini-game panel (anchored near the character) -->
@@ -90,6 +116,7 @@
       </button>
     </div>
     <div class="rps-status" id="rps-status" role="status">Chọn Kéo, Búa hoặc Bao để bắt đầu.</div>
+    <button type="button" class="wager-now-btn" id="rps-wager-now" title="Rủ nhân vật vào kèo cược lớn ngay (nếu còn đồ để cọc)">🔥 Kích hoạt kèo cược ngay</button>
     <div id="rps-reward" class="rps-reward hidden">
       <div class="rps-reward-head">
         <span class="rps-reward-title">🎁 Chọn 1 món làm phần thưởng</span>
@@ -150,6 +177,7 @@
       <span class="guess-streak-count" id="guess-streak-count" title="Số ván thắng liên tiếp hiện tại">🔥 0</span>
     </label>
     <div class="rps-status" id="guess-status" role="status">Nhấn “Bắt đầu ván” để nhân vật giấu tay sau lưng.</div>
+    <button type="button" class="wager-now-btn" id="guess-wager-now" title="Rủ nhân vật vào kèo cược lớn ngay (nếu còn đồ để cọc)">🔥 Kích hoạt kèo cược ngay</button>
     <div id="guess-reward" class="rps-reward hidden">
       <div class="rps-reward-head">
         <span class="rps-reward-title">🎁 Chọn 1 món làm phần thưởng</span>
@@ -158,6 +186,171 @@
       <div id="guess-reward-list" class="rps-reward-list"></div>
     </div>
   </div>
+
+  <!-- Fool's Shot Roulette v3 — Reflux 3-cup: free 3D glass picking, unlimited hand, garment stakes & trade-back -->
+  <div id="fools-panel" class="glass-panel hidden fools-v2 fools-v3" role="dialog" aria-label="Ly Rượu Của Kẻ Ngốc — Reflux 3 ly">
+    <div class="rps-head fools-head" title="Nhấn đè và kéo để di chuyển — nhấp đúp để về vị trí mặc định">
+      <div class="rps-head-icon">🍸</div>
+      <div class="rps-head-text">
+        <div class="rps-title">Ly Rượu Của Kẻ Ngốc</div>
+        <div class="rps-sub">Reflux v3 • Mâm 3 ly • Cạn ly cùng Sparxie</div>
+      </div>
+      <button id="fools-close" type="button" class="rps-close" title="Đóng">✕</button>
+    </div>
+
+    <!-- Chalkboard scoreboard replacing the old HP bar -->
+    <div id="fools-chalkboard" class="fools-chalk" aria-label="Bảng điểm phấn: Độ Say của Sparxie và Bạn">
+      <div class="fools-chalk-head">
+        <span id="fools-round-pill" class="fools-chalk-round">Chưa bắt đầu</span>
+        <span id="fools-coins" class="fools-chalk-coins" title="Xu tích lũy — kiếm theo ABV đã uống, nhân đôi khi Overkill">🪙 <b id="fools-coins-value">0</b> Xu</span>
+      </div>
+      <div class="fools-chalk-cols">
+        <div class="fools-chalk-col fools-chalk-col--sparxie">
+          <div class="fools-chalk-name">SPARXIE</div>
+          <div class="fools-chalk-score"><b id="fools-sparxie-intox">0</b><span class="fools-chalk-sep">/</span><span id="fools-sparxie-max">12</span></div>
+          <div class="fools-chalk-label">Độ Say</div>
+          <div class="fools-chalk-bar">
+            <div id="fools-sparxie-fill" class="fools-chalk-fill" style="width:0%"></div>
+            <span class="fools-chalk-mid" title="Mốc 50% Độ Say — Sparxie sẽ đòi Đổi luật"></span>
+            <span class="fools-chalk-over" title="Ngưỡng Overkill: Max + 6"></span>
+          </div>
+        </div>
+        <div class="fools-chalk-vs" aria-hidden="true">VS</div>
+        <div class="fools-chalk-col fools-chalk-col--player">
+          <div class="fools-chalk-name">BẠN</div>
+          <div class="fools-chalk-score"><b id="fools-player-intox">0</b><span class="fools-chalk-sep">/</span><span id="fools-player-max">12</span></div>
+          <div class="fools-chalk-label">Độ Say</div>
+          <div class="fools-chalk-bar">
+            <div id="fools-player-fill" class="fools-chalk-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fools-chalk-foot">
+        <span id="fools-wins-pill" class="fools-chalk-wins">Thắng vòng: Bạn 0 – 0 Sparxie</span>
+        <span id="fools-state-pill" class="fools-pill fools-state-pill">Sẵn sàng</span>
+      </div>
+    </div>
+
+    <!-- Active persistent Rule Change cards -->
+    <div id="fools-rules" class="fools-rules" aria-label="Luật đang áp dụng"></div>
+
+    <div id="fools-status" class="fools-status" role="status">Nhấn “Bắt đầu ván” để nạp 3 ly lên mâm.</div>
+
+    <button type="button" id="fools-start-btn" class="fools-primary-btn" title="Bắt đầu ván mới">🍸 Bắt đầu ván</button>
+
+    <!-- Card targeting hint bar -->
+    <div id="fools-target-bar" class="fools-target-bar hidden" role="status">
+      <span id="fools-target-text" class="fools-target-text">Chọn 1 ly trên mâm</span>
+      <button type="button" id="fools-target-cancel" class="fools-target-cancel">Hủy</button>
+    </div>
+
+    <!-- v3 tools: reroll ABV with Coins + optional 3-slot tray toggle -->
+    <div id="fools-v3-tools" class="fools-v3-tools">
+      <button type="button" id="fools-reroll-abv" class="fools-tool-btn fools-tool-btn--reroll" title="Đổi nồng độ: xáo lại ABV và loại ly của các ly còn trên mâm (ly đã soi sẽ úp lại thành bí ẩn)">🎲 Đổi nồng độ (Tốn 15 Xu)</button>
+      <button type="button" id="fools-tray-toggle" class="fools-tool-btn fools-tool-btn--tray" title="Đổi giữa thảm bar 3 ô (khuyến nghị) và khay roulette 3 ô (tùy chọn)" aria-pressed="false">🥃 Khay 3 ô: TẮT</button>
+    </div>
+
+    <!-- The 3 bar slots as compact chips (hover highlights & lifts the 3D glass; click = same as clicking the glass) -->
+    <div id="fools-pick-pills" class="fools-pick-pills" role="group" aria-label="3 ly trên mâm"></div>
+
+    <!-- extra_cup_ai armed banner -->
+    <div id="fools-extra-badge" class="fools-extra-badge hidden" role="status">🍹 Đã ép Sparxie uống thêm 1 ly — lượt này cô ấy sẽ uống liền cả 2 ly còn lại!</div>
+
+    <!-- Bottom card tray: unlimited tactical cards, horizontally scrollable, wired to direct 3D glass clicking -->
+    <div id="fools-cards-section" class="fools-cards-section">
+      <div class="fools-section-head">
+        <span class="fools-section-title">🃏 Thẻ của bạn <span id="fools-hand-count" class="fools-hand-count">Tổng: 0 thẻ</span></span>
+        <span class="fools-section-actions">
+          <button type="button" id="fools-sell-toggle" class="fools-sell-toggle" title="Bật chế độ bán thẻ: nhấp vào thẻ để bán lấy Xu ngay" aria-pressed="false">💰 Bán thẻ</button>
+        </span>
+      </div>
+      <div id="fools-hand-hint" class="fools-hand-hint">Kéo ngang hàng thẻ • Bấm thẻ để dùng hoặc bấm “Bán (+X Xu)” để đổi lấy Xu ngay</div>
+      <div id="fools-cards" class="fools-cards" role="group" aria-label="Thẻ chiến thuật"></div>
+    </div>
+
+    <!-- Taken garments strip (garment stakes) -->
+    <div id="fools-taken" class="fools-taken hidden" aria-label="Món đồ đã mất">
+      <div class="fools-taken-head"><span>👗 Đồ đã mất</span><b id="fools-taken-count">0</b></div>
+      <div id="fools-taken-list" class="fools-taken-list"></div>
+    </div>
+
+    <!-- Reward picker (shown when the player wins the match) -->
+    <div id="fools-reward" class="rps-reward hidden">
+      <div class="rps-reward-head">
+        <span class="rps-reward-title">🎁 Chọn 1 món làm phần thưởng</span>
+        <button type="button" id="fools-reward-skip" class="rps-reward-skip" title="Không lấy món nào">Tha cho nhân vật</button>
+      </div>
+      <div id="fools-reward-list" class="rps-reward-list"></div>
+    </div>
+  </div>
+
+  <!-- Rule Change modal (between rounds / at Sparxie's 50% Intoxication milestone) -->
+  <div id="fools-rule-modal" class="fools-rule-modal hidden" role="dialog" aria-modal="true" aria-label="Đổi luật">
+    <div class="fools-rule-box">
+      <div class="fools-rule-title">📜 <span id="fools-rule-reason">Đổi luật!</span></div>
+      <div id="fools-rule-cards" class="fools-rule-cards"></div>
+      <div id="fools-rule-cost" class="fools-rule-cost"></div>
+      <div class="fools-rule-actions">
+        <button type="button" id="fools-rule-accept" class="fools-rule-btn fools-rule-btn--accept">Chấp nhận</button>
+        <button type="button" id="fools-rule-reroll" class="fools-rule-btn fools-rule-btn--reroll">Đổi luật — tốn Xu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3 Garment stakes — Trigger A: Sparxie loses the drinking round → player freely picks 1 equipped garment -->
+  <div id="fools-garment-modal" class="fools-rule-modal fools-garment-modal hidden" role="dialog" aria-modal="true" aria-label="Lấy một món đồ của Sparxie">
+    <div class="fools-rule-box fools-garment-box">
+      <div class="fools-rule-title">👗 <span>Chọn 1 món đồ để lấy!</span></div>
+      <div id="fools-garment-sub" class="fools-garment-sub">Sparxie thua lượt uống này…</div>
+      <div id="fools-garment-none" class="fools-garment-none hidden">Sparxie chẳng còn món đồ nào trên người để lấy nữa.</div>
+      <div id="fools-garment-list" class="fools-garment-list" role="group" aria-label="Các món đồ Sparxie đang mặc"></div>
+      <div class="fools-rule-actions">
+        <button type="button" id="fools-garment-continue" class="fools-rule-btn fools-rule-btn--accept hidden">Tiếp tục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3 Trade-Back Bargain — return 1 taken garment for Intox reduction or to remove 1 Active Rule -->
+  <div id="fools-tradeback-modal" class="fools-rule-modal fools-tradeback-modal hidden" role="dialog" aria-modal="true" aria-label="Thương lượng trả đồ">
+    <div class="fools-rule-box fools-tradeback-box">
+      <div class="fools-rule-title">🤝 <span>Thương lượng trả đồ <span id="fools-tradeback-garment-count" class="fools-tradeback-count">(0 món)</span></span></div>
+      <div id="fools-tradeback-intro" class="fools-tradeback-intro">Sparxie đang giữ đồ của bạn…</div>
+      <div class="fools-tradeback-sect"><span class="fools-tradeback-step">1</span> Chọn 1 món đồ để trả lại Sparxie</div>
+      <div id="fools-tradeback-garments" class="fools-tradeback-garments" role="group" aria-label="Món đồ đã lấy"></div>
+      <div class="fools-tradeback-sect"><span class="fools-tradeback-step">2</span> Chọn phần thưởng đổi lại</div>
+      <div class="fools-tradeback-options">
+        <button type="button" id="fools-tradeback-intox" class="fools-tradeback-opt fools-tradeback-opt--intox" aria-label="Giảm Say của bạn"></button>
+        <div class="fools-tradeback-rules-wrap">
+          <div id="fools-tradeback-rules" class="fools-tradeback-rules" role="group" aria-label="Luật đang áp dụng để gỡ"></div>
+          <button type="button" id="fools-tradeback-remove" class="fools-tradeback-opt fools-tradeback-opt--rule" aria-label="Gỡ luật đã chọn">📜 Gỡ luật đã chọn</button>
+        </div>
+      </div>
+      <div class="fools-rule-actions fools-tradeback-actions">
+        <button type="button" id="fools-tradeback-decline" class="fools-rule-btn fools-tradeback-decline">Từ chối (Giữ lại món đồ)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3.1 Sữa Hanabi — first-loss offer: Sparxie offers her milk to erase the player's first round loss -->
+  <div id="fools-hanabi-modal" class="fools-rule-modal fools-hanabi-modal hidden" role="dialog" aria-modal="true" aria-label="Sữa Hanabi — lời đề nghị">
+    <div class="fools-rule-box fools-hanabi-box">
+      <div class="fools-rule-title">🥛 <span>Sữa Hanabi — Lời đề nghị</span></div>
+      <div id="fools-hanabi-sub" class="fools-hanabi-sub">Anh ơi... ván đầu tiên anh thua rồi, em thấy áy náy quá. Anh có muốn uống Sữa Hanabi của em không? Uống xong coi như ván thua đó chưa từng xảy ra nha~</div>
+      <div class="fools-hanabi-art" aria-hidden="true">
+        <span class="fools-hanabi-art-ico">🥛</span>
+        <span class="fools-hanabi-art-ico">🍶</span>
+        <span class="fools-hanabi-art-ico">💗</span>
+      </div>
+      <div id="fools-hanabi-note" class="fools-hanabi-note">Uống Sữa Hanabi: xóa ván thua vừa rồi (−1 ván thua), hồi Say của bạn về 0 và chơi tiếp ngay ván này. Từ chối: giữ nguyên ván thua và chơi tiếp bình thường.</div>
+      <div class="fools-rule-actions fools-hanabi-actions">
+        <button type="button" id="fools-hanabi-accept" class="fools-rule-btn fools-hanabi-btn fools-hanabi-btn--accept" disabled>🥛 Uống Sữa Hanabi (-1 ván thua)</button>
+        <button type="button" id="fools-hanabi-decline" class="fools-rule-btn fools-hanabi-btn fools-hanabi-btn--decline" disabled>Từ chối</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle rule-break / card-effect toast: docked top-right, away from face & foreground tray -->
+  <div id="fools-toast" class="hidden" role="status" aria-live="polite"></div>
 
   <!-- Floating speech bubble when the character speaks / reacts -->
   <div id="subtitle-pill" class="hidden" role="status">
@@ -301,35 +494,35 @@
           </div>
         </section>
 
-        <section class="settings-section">
-          <div class="section-title"><span>🎙️</span> Giọng nói &amp; TTS</div>
+        <section class="settings-section" id="settings-tts">
+          <div class="section-title"><span>🎙️</span> Giọng nói &amp; TTS — VieNeu-TTS-Rust v0.2.0</div>
           <div class="settings-grid">
             <div class="row-2">
               <label>Bộ giọng nói
                 <select id="cfg-voice-engine">
-                  <option value="vieneu_maianh">VieNeu — Mai Anh (48 kHz • 100% Rust)</option>
-                  <option value="vieneu_maianh_rvc">VieNeu Mai Anh → Sparkle RVC (100% Rust)</option>
-                  <option value="piper_rvc">Piper Offline → Sparkle RVC (100% Rust)</option>
+                  <option value="vieneu_rust">VieNeu-TTS-Rust v0.2.0 (Pure Rust • chạy cục bộ)</option>
                 </select>
               </label>
-              <label>Giọng nền VieNeu (tiếng Việt)
-                <select id="cfg-vieneu-voice">
-                  <option value="Mai Anh">Mai Anh (Nữ • Bắc)</option>
-                  <option value="Ngọc Huyền">Ngọc Huyền (Nữ • Bắc)</option>
-                  <option value="Trúc Ly">Trúc Ly (Nữ • Bắc)</option>
-                  <option value="Thùy Dung">Thùy Dung (Nữ • Nam)</option>
-                  <option value="Ngọc Trân">Ngọc Trân (Nữ • Trung)</option>
-                  <option value="Quỳnh Anh">Quỳnh Anh (Nữ • Bắc)</option>
-                  <option value="Ngọc Linh">Ngọc Linh (Nữ • Bắc)</option>
-                  <option value="Mỹ Duyên">Mỹ Duyên (Nữ • Nam)</option>
+              <label>Backend / mô hình
+                <select id="cfg-vieneu-backend">
+                  <option value="candle_cpu">Candle CPU • Q8_0 GGUF • 48 kHz (khuyên dùng, không tốn VRAM)</option>
+                  <option value="candle_cuda">Candle CUDA • BF16 base • 48 kHz (cần bản build hỗ trợ CUDA)</option>
+                  <option value="onnx_nano">ONNX v3-Nano • 24 kHz (siêu nhẹ)</option>
                 </select>
               </label>
             </div>
-            <label>Giọng RVC (Sparkle)
-              <select id="cfg-rvc-voice">
-                <option value="sparkle_hsr_jp">SparkleHSRJP (RVC v2 • bộ giọng duy nhất)</option>
-              </select>
-            </label>
+            <div class="row-2">
+              <label>Giọng đọc tiếng Việt <small id="cfg-vieneu-voice-hint"></small>
+                <select id="cfg-vieneu-voice">
+                  <option value="sparkle">🧬 Sparkle — sparkle_ref_main_48k.wav (zero-shot đã cache • mặc định)</option>
+                  <option value="sparkle_alt">🧬 Sparkle (Dự phòng) — sparkle_ref_alt_48k.wav (zero-shot đã cache)</option>
+                  <option value="mai_anh">Mai Anh (Nữ • Bắc • tin tức)</option>
+                </select>
+              </label>
+              <label>Cổng HTTP nội bộ (127.0.0.1)
+                <input id="cfg-vieneu-port" type="number" min="1024" max="65535" step="1" />
+              </label>
+            </div>
             <div class="row-2">
               <label class="checkbox-label">
                 <input id="cfg-voice-enabled" type="checkbox" /> <span>Bật giọng nói nhân vật</span>
@@ -341,14 +534,86 @@
             <label class="checkbox-label">
               <input id="cfg-ai-prosody" type="checkbox" /> <span>DeepSeek tự đạo diễn ngữ điệu (nhanh/chậm, to/nhỏ, thì thầm, ngắt nghỉ)</span>
             </label>
-            <div class="row-2">
-              <label>Cao độ RVC (F0 st)
-                <input id="cfg-f0" type="number" step="0.2" min="-6" max="14" />
+            <label class="checkbox-label" title="Phát PCM16 trực tiếp qua HTTP chunked để giảm độ trễ xuống ~200–260 ms; tự động fallback sang WAV đầy đủ khi lỗi">
+              <input id="cfg-vieneu-streaming" type="checkbox" /> <span>Phát trực tuyến HTTP (streaming, TTFA thấp ~200–260 ms)</span>
+            </label>
+            <div class="row-3">
+              <label>Tốc độ đọc (0.5–2.0×)
+                <input id="cfg-vieneu-speed" type="number" step="0.05" min="0.5" max="2.0" />
               </label>
-              <label>Tốc độ đọc Piper (scale)
-                <input id="cfg-speed" type="number" step="0.05" min="0.7" max="1.6" />
+              <label>Temperature (0.1–1.5)
+                <input id="cfg-vieneu-temp" type="number" step="0.05" min="0.1" max="1.5" />
+              </label>
+              <label>Top-k (0–100)
+                <input id="cfg-vieneu-topk" type="number" step="1" min="0" max="100" />
               </label>
             </div>
+            <div class="row-2">
+              <label>Top-p (0.1–1.0)
+                <input id="cfg-vieneu-topp" type="number" step="0.05" min="0.1" max="1.0" />
+              </label>
+              <label>Repetition penalty (1.0–2.0)
+                <input id="cfg-vieneu-rep" type="number" step="0.05" min="1.0" max="2.0" />
+              </label>
+            </div>
+          </div>
+          <div class="section-title" style="font-size:13px;margin-top:14px"><span>🧬</span> Nhân bản giọng (Zero-shot Voice Cloning)</div>
+          <div class="settings-grid">
+            <label class="checkbox-label">
+              <input id="cfg-vieneu-clone-enabled" type="checkbox" /> <span>Bật giọng clone zero-shot (speaker_encoder.onnx + denoiser.onnx)</span>
+            </label>
+            <div class="row-2">
+              <label>Mã giọng clone
+                <input id="cfg-vieneu-clone-id" type="text" maxlength="64" placeholder="sparkle" />
+              </label>
+              <label>File WAV giọng mẫu (tương đối với thư mục app hoặc đường dẫn tuyệt đối)
+                <input id="cfg-vieneu-clone-ref" type="text" placeholder="assets/voice/sparkle_clone/sparkle_ref_main_48k.wav" />
+              </label>
+            </div>
+            <div class="wager-settings-actions">
+              <button id="btn-vieneu-clone" type="button" class="btn-ghost small">🧬 Nhân bản / nạp lại giọng mẫu</button>
+              <span class="settings-tip" id="cfg-vieneu-clone-status">—</span>
+            </div>
+          </div>
+          <div class="section-title" style="font-size:13px;margin-top:14px"><span>🎧</span> Kiểm tra nhanh VieNeu-Rust</div>
+          <div class="settings-grid">
+            <div class="row-2">
+              <label>Câu thử giọng
+                <input id="cfg-vieneu-test-text" type="text" placeholder="Xin chào, mình là Sparkle. Giọng VieNeu-Rust đã sẵn sàng!" />
+              </label>
+              <div class="wager-settings-actions">
+                <button id="btn-vieneu-test" type="button" class="btn-primary small">🎧 Test giọng VieNeu-Rust</button>
+                <button id="btn-vieneu-unload" type="button" class="btn-ghost small" title="Gọi /v1/models/unload để giải phóng RAM model, server vẫn chạy nền">🧹 Giải phóng RAM model</button>
+              </div>
+            </div>
+            <div class="settings-tip" id="cfg-vieneu-test-status">Kiểm tra khởi động nguội, TTFA streaming, độ rõ 48 kHz và đồng bộ môi.</div>
+          </div>
+          <div class="section-title" style="font-size:13px;margin-top:14px"><span>💎</span> Sparkle RVC v2 — Chuyển đổi giọng Pure-Rust (sparkle-rvc-rust)</div>
+          <div class="settings-grid">
+            <label class="checkbox-label" title="VieNeu-TTS-Rust tạo giọng gốc (CPU, 48 kHz) → sparkle-rvc-rust chuyển sang giọng Sparkle (Candle FP16 CUDA + ONNX ContentVec/RMVPE). Tự giải phóng VRAM sau 30 giây nhàn rỗi.">
+              <input id="cfg-sparkle-rvc-enabled" type="checkbox" /> <span>Chuyển đổi giọng Sparkle (Rust RVC v2)</span>
+            </label>
+            <div class="settings-tip" id="cfg-sparkle-rvc-status">Đang kiểm tra sparkle-rvc-rust.exe và bộ mô hình…</div>
+            <div class="row-3">
+              <label>Cao độ (<code>f0_up_key</code>: -2…0) <small id="lbl-rvc-f0">-1</small>
+                <input id="cfg-sparkle-rvc-f0" type="range" min="-2" max="0" step="1" value="-1" />
+              </label>
+              <label>Độ giống giọng gốc (<code>index_rate</code>: 0.0…1.0) <small id="lbl-rvc-index">1.00</small>
+                <input id="cfg-sparkle-rvc-index" type="range" min="0" max="1" step="0.01" value="1" />
+              </label>
+              <label>Bảo vệ phụ âm (<code>protect</code>: 0.0…0.5) <small id="lbl-rvc-protect">0.00</small>
+                <input id="cfg-sparkle-rvc-protect" type="range" min="0" max="0.5" step="0.01" value="0" />
+              </label>
+            </div>
+            <div class="row-2">
+              <label>Câu thử giọng Sparkle
+                <input id="cfg-sparkle-rvc-test-text" type="text" placeholder="Hừm, cậu đoán xem mình đang giấu gì trong tay nhỉ? Thử đi, biết đâu trúng thưởng đó!" />
+              </label>
+              <div class="wager-settings-actions">
+                <button id="btn-sparkle-rvc-test" type="button" class="btn-primary small">💎 Test giọng Sparkle</button>
+              </div>
+            </div>
+            <div class="settings-tip" id="cfg-sparkle-rvc-test-status">Test toàn bộ chuỗi VieNeu-TTS-Rust → Sparkle RVC v2 và phát thử để kiểm tra đồng bộ môi.</div>
           </div>
         </section>
 
@@ -388,6 +653,27 @@
               </label>
             </div>
             <div class="settings-tip">Khi bạn không trả lời, khoảng cách tự động giãn dần theo backoff (tối đa 60 phút). Tự tạm dừng khi đang gõ chat hoặc mở bảng cài đặt/trang phục.</div>
+          </div>
+        </section>
+
+        <section class="settings-section" id="settings-wager">
+          <div class="section-title"><span>🔥</span> Thêm Cược (Kèo cược lớn)</div>
+          <div class="settings-grid">
+            <label class="checkbox-label" title="Trước mỗi ván mới, nếu nhân vật còn món đồ có thể tháo, cô ấy có thể chủ động rủ bạn cược lớn: cọc trước 1 món đồ để đổi lấy phần thưởng gấp đôi.">
+              <input id="cfg-wager-enabled" type="checkbox" /> <span>Cho phép nhân vật chủ động rủ cược lớn</span>
+            </label>
+            <label title="Cách tính phần thưởng khi nhân vật thắng kèo cược">
+              Phần thưởng “Nhân đôi tim” khi nhân vật thắng kèo
+              <select id="cfg-wager-double-mode" disabled>
+                <option value="round_x2">+2 ❤️ mỗi ván thắng (mặc định)</option>
+                <option value="total_x2">Nhân đôi tổng ❤️ hiện có (tối thiểu +2)</option>
+              </select>
+            </label>
+            <div class="wager-settings-actions">
+              <button id="cfg-wager-trigger-btn" type="button" class="btn-ghost small" title="Rủ ngay kèo cược lớn nếu đang rảnh và còn đồ để cọc">🔥 Kích hoạt kèo cược ngay</button>
+              <span class="settings-tip" id="cfg-wager-status">—</span>
+            </div>
+            <div class="settings-tip">Kèo cược chỉ diễn ra khi nhân vật còn ít nhất 1 món đồ đang mặc. Nhân vật thắng: nhận +2 ❤️ hoặc được mặc lại 2 món; bạn thắng: giữ nguyên cọc và nhận thêm 1 món thường. Có thể bấm nút “Kích hoạt kèo cược ngay” trong bảng cài đặt hoặc ngay trong bảng mini-game.</div>
           </div>
         </section>
 
@@ -504,21 +790,14 @@
           </label>
           <label>Bộ giọng nói
             <select id="ce-voice-engine">
-              <option value="vieneu_maianh_rvc">VieNeu Mai Anh → Sparkle RVC</option>
-              <option value="vieneu_maianh">VieNeu Mai Anh (48 kHz)</option>
-              <option value="piper_rvc">Piper Offline → Sparkle RVC</option>
+              <option value="vieneu_rust">VieNeu-TTS-Rust v0.2.0 (Pure Rust)</option>
             </select>
           </label>
-          <label>Giọng nền VieNeu
+          <label>Giọng đọc tiếng Việt
             <select id="ce-vieneu-voice">
-              <option value="Mai Anh">Mai Anh (Nữ • Bắc)</option>
-              <option value="Ngọc Huyền">Ngọc Huyền (Nữ • Bắc)</option>
-              <option value="Trúc Ly">Trúc Ly (Nữ • Bắc)</option>
-              <option value="Thùy Dung">Thùy Dung (Nữ • Nam)</option>
-              <option value="Ngọc Trân">Ngọc Trân (Nữ • Trung)</option>
-              <option value="Quỳnh Anh">Quỳnh Anh (Nữ • Bắc)</option>
-              <option value="Ngọc Linh">Ngọc Linh (Nữ • Bắc)</option>
-              <option value="Mỹ Duyên">Mỹ Duyên (Nữ • Nam)</option>
+              <option value="sparkle">🧬 Sparkle — sparkle_ref_main_48k.wav (zero-shot đã cache • mặc định)</option>
+              <option value="sparkle_alt">🧬 Sparkle (Dự phòng) — sparkle_ref_alt_48k.wav (zero-shot đã cache)</option>
+              <option value="mai_anh">Mai Anh (Nữ • Bắc • tin tức)</option>
             </select>
           </label>
         </div>
@@ -573,6 +852,7 @@
   <script src="/assets/libs/index.min.js"></script>
   <script src="/assets/web/js/live2d_controller.js"></script>
   <script src="/assets/web/js/mmd_controller.js"></script>
+  <script src="/assets/web/js/heart_prop_controller.js"></script>
   <script src="/assets/web/js/expression_controller.js"></script>
   <script src="/assets/web/js/hair_cloth_physics.js"></script>
   <script src="/assets/web/js/characters_ui.js"></script>
@@ -582,7 +862,12 @@
   <script src="/assets/web/js/outfit_reactions.js"></script>
   <script src="/assets/web/js/outfit_commands.js"></script>
   <script src="/assets/web/js/auto_chat.js"></script>
+  <script src="/assets/web/js/minigame_vmd_config.js"></script>
+  <script src="/assets/web/js/wager_engine.js"></script>
   <script src="/assets/web/js/rps_game.js"></script>
   <script src="/assets/web/js/guess_hand_game.js"></script>
+  <script src="/assets/web/js/fools_roulette_engine.js"></script>
+  <script src="/assets/web/js/fools_roulette_props.js"></script>
+  <script src="/assets/web/js/fools_roulette_game.js"></script>
 </body>
 </html>

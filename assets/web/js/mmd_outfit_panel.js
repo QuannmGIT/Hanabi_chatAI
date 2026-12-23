@@ -643,6 +643,11 @@
     }
 
     var states = {};
+    // > 0 while a "silent" toggle is in flight (temporary Top/underwear hide for
+    // the Sữa Hanabi serve): no 'sparkle:outfit-change' event reaches the
+    // reaction layer and nothing is persisted, so hiding/restoring garments
+    // causes zero reactions, zero exposure/cover triggers and no saved-state churn.
+    var silentChangeDepth = 0;
     var activeProfileKey = detectProfileKey();
 
     function stateFor(key) {
@@ -657,6 +662,7 @@
     var state = stateFor(activeProfileKey);
 
     function saveState(st) {
+        if (silentChangeDepth > 0) return;
         saveStateFor(activeProfile(), st);
     }
 
@@ -2047,6 +2053,7 @@
 
     // Phát sự kiện cho module phản ứng trò chuyện (outfit_reactions.js).
     function emitOutfitChange(kind, detail) {
+        if (silentChangeDepth > 0) return;
         try {
             var prof = activeProfile();
             window.dispatchEvent(new CustomEvent('sparkle:outfit-change', {
@@ -2539,6 +2546,11 @@
         },
         togglePiece: function (piece, family) { togglePiece(piece, family); },
         setPiece: function (piece, on, family) { setPiece(piece, on, family); },
+        // Silent toggle guard used by temporary game-driven piece changes: while
+        // active setPiece() emits no 'sparkle:outfit-change' and does not persist.
+        beginSilentChange: function () { silentChangeDepth++; return silentChangeDepth; },
+        endSilentChange: function () { if (silentChangeDepth > 0) silentChangeDepth--; return silentChangeDepth; },
+        isSilentChange: function () { return silentChangeDepth > 0; },
         resetPieces: function (family) { resetPieces(family); },
         getMode: function () { return detectAvatarMode(); },
         toggleMode: function () { return toggleAvatarMode(); },

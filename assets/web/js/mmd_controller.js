@@ -654,7 +654,14 @@
     };
   }
 
+  // UI controls always win over canvas drag / zoom / tap interactions.
+  var UI_CONTROL_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], .ui-interactive';
+  function isUiControlTarget(target) {
+    try { return !!(target && typeof target.closest === 'function' && target.closest(UI_CONTROL_SELECTOR)); } catch (_) { return false; }
+  }
+
   function onCanvasPointerDown(e) {
+    if (isUiControlTarget(e && e.target)) return;
     if (e.button !== 0 || !visible || !mmd) return;
     if (!isPointHit(e.clientX, e.clientY, 16)) return;
     var moveMode = !!(e.ctrlKey || e.metaKey);
@@ -727,7 +734,7 @@
         // Keep the dragged facing (like a 3D model viewer); no popup after rotating.
         return;
       }
-      if (performance.now() - st.startAt < 600 && e && typeof e.clientX === 'number') {
+      if (performance.now() - st.startAt < 600 && e && typeof e.clientX === 'number' && !isUiControlTarget(e.target)) {
         // Quick left click on the character (no drag): open the interaction popup.
         if (window.sparkleApp && typeof window.sparkleApp.onCharacterTap === 'function') {
           try { window.sparkleApp.onCharacterTap(e.clientX, e.clientY); } catch (_) {}
@@ -747,6 +754,7 @@
   }
 
   function onCanvasWheel(e) {
+    if (isUiControlTarget(e && e.target)) return;
     if (!visible || !mmd) return;
     e.preventDefault();
     var factor = e.deltaY < 0 ? 0.90 : 1.10;
@@ -756,6 +764,7 @@
   }
 
   function onCanvasDblClick(e) {
+    if (isUiControlTarget(e && e.target)) return;
     if (!visible || !mmd) return;
     if (!isPointHit(e.clientX, e.clientY, 16)) return;
     if (window.sparkleApp && typeof window.sparkleApp.toggleChat === 'function') {
@@ -990,6 +999,11 @@
   var extrasTimers = { eggFlip: false, eggAcc: 0, rubFrame: 0, rubAcc: 0, penisFrame: 1, penisAcc: 0 };
   var extrasFrontSign = 1;
   var coverGesture = null;          // { startAt, durIn, durHold, durOut, totalMs, guard, lowerMix, vaginaTouched }
+  // External hold (e.g. Sữa Hanabi milk-serve VMD): while active the chest/womb
+  // cover channels and the face-cover shield yield completely (fade weight 1)
+  // and their clocks pause; when released the remaining hold time plays out and
+  // the cover gesture resumes where it left off.
+  var coverHold = { active: false, reason: '', startedAt: 0 };
   var coverLandmarks = { mesh: null, ms: null, chestL: -1, chestR: -1, vagina: -1 };
   var coverDebug = null;
   var COVER_TOTAL_MS = 30000;       // default cover-gesture duration (per channel)
@@ -1573,6 +1587,26 @@
       res.family = fam;
       res.outfit = st.outfit || '';
       var pcs = (st.pieces && st.pieces[fam]) || {};
+      // Garments temporarily concealed (e.g. underwear hidden only for the Sữa
+      // Hanabi milk serve) stay counted as worn so the exposure guard never
+      // reports them as exposed while they are off-screen.
+      try {
+        var rxTc = window.sparkleReactions;
+        var tc = rxTc && typeof rxTc.getTempConceal === 'function' ? rxTc.getTempConceal() : null;
+        if (tc && tc.active && tc.pieces && tc.pieces.length) {
+          var pcsEff = null;
+          for (var ti = 0; ti < tc.pieces.length; ti++) {
+            var tp = tc.pieces[ti];
+            if (!tp || tp.family !== fam || tp.wasOn === false) continue;
+            if (!pcsEff) {
+              pcsEff = {};
+              for (var tk in pcs) if (Object.prototype.hasOwnProperty.call(pcs, tk)) pcsEff[tk] = pcs[tk];
+            }
+            pcsEff[tp.piece] = true;
+          }
+          if (pcsEff) pcs = pcsEff;
+        }
+      } catch (_) {}
       var chest = false, womb = false, pantiesOff = false;
       if (st.outfit === 'nude' || fam === 'nude') {
         chest = true; womb = true; pantiesOff = true;
@@ -1859,7 +1893,8 @@
     if (!coverGesture) {
       coverGesture = {
         channels: {}, guard: null, guardAt: -1e9, guardDirty: true, vaginaTouched: false,
-        lastStepAt: now, releaseW: 0, releaseAt: now
+        lastStepAt: now, releaseW: 0, releaseAt: now,
+        guessReleaseW: isGuessRoundActive() ? 1 : 0, guessReleaseAt: now
       };
     }
     var g = coverGesture;
@@ -2460,24 +2495,99 @@
     return /^rps_/.test(String(currentMotion.id || ''));
   }
 
+  // Đoán Tay: trong suốt một ván (từ lúc bắt đầu đến khi finished) toàn bộ overlay
+  // che (che ngực, che bụng dưới lẫn che mặt) phải nhường chỗ cho VMD giấu tay /
+  // lật tay. Chỉ khi ván kết thúc mới che lại; đồng hồ các kênh che được tạm dừng
+  // trong lúc nhường chỗ để không hết hạn giữa chừng.
+  function isGuessRoundActive() {
+    try {
+      var gh = window.sparkleGuessHand;
+      if (gh) {
+        if (typeof gh.isBusy === 'function') return !!gh.isBusy();
+        if (typeof gh.getState === 'function') {
+          var st = gh.getState();
+          return !!(st && (st.busy || st.phase !== 'idle'));
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  // Hold API for the milk-serve VMD: pause every cover overlay (chest, womb and
+  // face shield) without dropping the channels, so covering resumes only after
+  // the serve has finished. Turning the hold on snaps the release weight to 1
+  // immediately, so the serve VMD is never fought by an active cover pose.
+  function isCoverHoldActive() { return !!(coverHold && coverHold.active); }
+  function setCoverHold(opts) {
+    var want, reason;
+    if (opts && typeof opts === 'object') { want = opts.active !== false && opts.on !== false; reason = opts.reason || ''; }
+    else { want = !!opts; reason = ''; }
+    var now = performance.now();
+    var wasActive = !!coverHold.active;
+    var hadCover = !!coverGesture;
+    var hadFace = !!coverFace;
+    coverHold.active = want;
+    coverHold.reason = want ? String(reason || 'hold') : '';
+    coverHold.startedAt = want ? (wasActive ? coverHold.startedAt : now) : 0;
+    if (want && !wasActive) {
+      if (coverGesture) {
+        coverGesture.guessReleaseW = 1;
+        coverGesture.guessReleaseAt = now;
+        coverGesture.guessReleaseActive = true;
+      }
+      if (coverFace) {
+        coverFace.hardOutAt = now;
+        coverFace.hardOutMs = Math.max(0.08, COVER_RELEASE_OUT_MS / 1000);
+        coverFace.forceOutAt = 0;
+        coverFace.outAt = 0;
+      }
+      coverDebug = null;
+    }
+    return {
+      active: !!coverHold.active, reason: coverHold.reason || '', startedAt: coverHold.startedAt || 0,
+      wasActive: wasActive, hadCover: hadCover, hadFace: hadFace
+    };
+  }
+  function getCoverHoldState() {
+    return { active: !!coverHold.active, reason: coverHold.reason || '', startedAt: coverHold.startedAt || 0 };
+  }
+
   function coverReleaseInfo(g) {
     var w = g ? clamp(Number(g.releaseW) || 0, 0, 1) : 0;
+    var gw = g ? clamp(Number(g.guessReleaseW) || 0, 0, 1) : 0;
+    var hold = isCoverHoldActive();
     return {
       active: w > 0.0005,
       weight: w,
-      gestureMotion: isRpsGestureMotionActive()
+      gestureMotion: isRpsGestureMotionActive(),
+      guessRound: isGuessRoundActive(),
+      guessWeight: gw,
+      hold: hold,
+      fullRelease: w > 0.0005 || gw > 0.0005 || hold
     };
   }
 
   function applyCoverGestureOverlay(now) {
     var g = coverGesture;
+    var guessRound = isGuessRoundActive();
+    var holdActive = isCoverHoldActive();
+    var roundRelease = guessRound || holdActive;
+    // Ván Đoán Tay / lúc vắt Sữa Hanabi bắt đầu khi tay trái đang che mặt → hạ
+    // tay che mặt xuống ngay (overlay cả hai tay sẽ được nhả dần bên dưới) để
+    // không vướng VMD giấu tay / VMD vắt sữa.
+    if (roundRelease && coverFace && !coverFace.hardOutAt) {
+      coverFace.hardOutAt = now;
+      coverFace.hardOutMs = Math.max(0.08, COVER_RELEASE_OUT_MS / 1000);
+      coverFace.forceOutAt = 0;
+    }
     var faceW = updateFaceCover(now);
     if (!mmd || !mmd.mesh) return;
     if (!g && faceW <= 0.0005) return;
     if (!g) {
       g = coverGesture = {
         channels: {}, guard: null, guardAt: -1e9, guardDirty: true, vaginaTouched: false,
-        lastStepAt: now, releaseW: 0, releaseAt: now
+        lastStepAt: now, releaseW: 0, releaseAt: now,
+        guessReleaseW: roundRelease ? 1 : 0, guessReleaseAt: now
       };
     }
     var chs = g.channels || (g.channels = {});
@@ -2493,11 +2603,20 @@
     else rel = Math.max(0, rel - relDt * (1000 / COVER_RELEASE_IN_MS));
     g.releaseW = rel;
     g.releaseActive = gestureMotion;
-    // Tạm dừng đồng hồ kênh wombtattoo trong suốt lúc nhả tay (kể cả lúc trả
-    // tay về) để sau động tác bàn tay che lại đủ thời gian còn lại thay vì hết
-    // hạn giữa chừng. Dùng rawDtMs (không clamp theo dt) để không bị trôi khi
-    // frame chậm.
-    if (chs.wombtattoo && wasReleased) chs.wombtattoo.startAt += rawDtMs;
+    // Đoán Tay / hold vắt Sữa Hanabi: nhả toàn bộ overlay (cả hai tay + che mặt)
+    // trong suốt ván / suốt lúc vắt sữa, chỉ che lại sau khi kết thúc. Dùng chung
+    // nhịp fade với RPS.
+    var guessRel = clamp(Number(g.guessReleaseW) || 0, 0, 1);
+    var wasGuessReleased = roundRelease || guessRel > 0.0005;
+    if (roundRelease) guessRel = Math.min(1, guessRel + relDt * (1000 / COVER_RELEASE_OUT_MS));
+    else guessRel = Math.max(0, guessRel - relDt * (1000 / COVER_RELEASE_IN_MS));
+    g.guessReleaseW = guessRel;
+    g.guessReleaseActive = roundRelease;
+    // Tạm dừng đồng hồ kênh che trong suốt lúc nhả tay (kể cả lúc trả tay về) để
+    // sau động tác bàn tay che lại đủ thời gian còn lại thay vì hết hạn giữa
+    // chừng. Dùng rawDtMs (không clamp theo dt) để không bị trôi khi frame chậm.
+    if (chs.wombtattoo && (wasReleased || wasGuessReleased)) chs.wombtattoo.startAt += rawDtMs;
+    if (chs.chest && wasGuessReleased) chs.chest.startAt += rawDtMs;
     var chestCh = chs.chest || null;
     var wombCh = chs.wombtattoo || null;
     var chestSt = chestCh ? coverChannelState(chestCh, now) : null;
@@ -2510,10 +2629,12 @@
     g.guard = readCoverGuard(g, now);
     // Trong lúc tay trái che mặt (faceW > 0) như clip, tay phải vẫn hạ che bụng
     // dưới nếu kênh đó đang bật; khi tay trái hạ xuống thì chuyển sang áp ngực.
-    var wChestVis = wChest * (1 - faceW);
+    // Khi đang chơi Đoán Tay (guessRel > 0), cả che mặt lẫn che ngực/bụng đều nhả.
+    var faceVis = faceW * (1 - guessRel);
+    var wChestVis = wChest * (1 - faceVis) * (1 - guessRel);
     // Tay phải (kênh wombtattoo) nhường chỗ cho động tác RPS khi releaseW > 0;
-    // tay trái (che ngực / che mặt) giữ nguyên.
-    var wWombVis = wWomb * (1 - rel);
+    // tay trái (che ngực / che mặt) giữ nguyên (trừ khi đang chơi Đoán Tay).
+    var wWombVis = wWomb * (1 - rel) * (1 - guessRel);
     if (faceW <= 0.0005 && wChest <= 0.0005 && wWomb <= 0.0005) return;
 
     var mesh = mmd.mesh;
@@ -2539,7 +2660,7 @@
     var baseRU = rightUpper.quaternion.clone(), baseRL = rightLower.quaternion.clone(), baseRH = rightHand.quaternion.clone();
     var baseLU = leftUpper.quaternion.clone(), baseLL = leftLower.quaternion.clone(), baseLH = leftHand.quaternion.clone();
     var solF = null, solC = null, solW = null;
-    if (faceW > 0.0005 && lms.handL) {
+    if (faceVis > 0.0005 && lms.handL) {
       solF = solveFaceCover(mesh, lms, head, leftUpper, leftLower, leftHand);
     }
     if (chestCh && wChest > 0.0005 && wChestVis > 0.0005 && lms.handL) {
@@ -2552,9 +2673,9 @@
     if (solF || solC) {
       var qU = baseLU.clone(), qL = baseLL.clone(), qH = baseLH.clone();
       if (solF) {
-        qU.slerp(solF.solved.upper, faceW);
-        qL.slerp(solF.solved.lower, faceW);
-        qH.slerp(solF.solved.hand, faceW);
+        qU.slerp(solF.solved.upper, faceVis);
+        qL.slerp(solF.solved.lower, faceVis);
+        qH.slerp(solF.solved.hand, faceVis);
       }
       if (solC) {
         // Tay trái đi từ đáy lên (hoặc từ tư thế che mặt) sang áp ngực.
@@ -2575,7 +2696,7 @@
     // Bàn tay: mở thẳng các ngón (tránh nắm tay từ clip idle), rồi khum các ngón
     // ôm vào bầu ngực (chestGrip) / vùng kín (wombGrip), và ép ngón cái nằm gọn
     // trong mặt phẳng lòng bàn tay.
-    var leftOpenW = Math.max(faceW, wChestVis);
+    var leftOpenW = Math.max(faceVis, wChestVis);
     if (leftOpenW > 0.0005) openCoverFingers(g, mesh, '左', 'L', leftOpenW);
     if (wChestVis > 0.0005) {
       curlCoverFingers(g, mesh, '左', leftHand, lms.handL, wChestVis * clamp(Number(coverParams.chestGrip) || 0, 0, 1.5));
@@ -2613,7 +2734,11 @@
         ((chestSt && chestSt.phase === 'hold') || (wombSt && wombSt.phase === 'hold') ? 'hold' : 'out'),
       facePhase: getFaceCoverState(now).phase,
       faceWeight: faceW,
+      faceVisibleWeight: faceVis,
       releaseWeight: rel,
+      guessRound: guessRound,
+      coverHold: holdActive,
+      guessReleaseWeight: guessRel,
       gestureMotion: gestureMotion,
       targets: targets,
       leftPalmWorld: leftPalmW.toArray(),
@@ -3627,6 +3752,7 @@
     }
     coverGesture = null;
     coverFace = null;
+    coverHold.active = false; coverHold.reason = ''; coverHold.startedAt = 0;
     extrasDebugFrame = null;
     disposeExtrasRuntime(true);
     if (mmd) {
@@ -4318,12 +4444,9 @@
       btn.setAttribute('aria-label', 'Về giữa');
       btn.textContent = '⌖ Về giữa';
       btn.style.cssText = 'display:none;position:fixed;left:18px;bottom:18px;z-index:99985;pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:8px 14px;background:rgba(28,24,40,0.82);color:#fff;font:600 13px/1.35 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;letter-spacing:0.2px;box-shadow:0 6px 18px rgba(0,0,0,0.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;gap:6px;white-space:nowrap;';
-      btn.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        resetView();
-      });
-      btn.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+      // Plain UI button: never swallow/cancel pointer events (global canvas/cloth
+      // handlers already bail out for any UI control target).
+      btn.addEventListener('click', function () { resetView(); });
       document.body.appendChild(btn);
     }
     resetBtnEl = btn;
@@ -4714,6 +4837,8 @@
     playCoverGesture: playCoverGesture,
     stopCoverGesture: stopCoverGesture,
     getCoverGestureState: getCoverGestureState,
+    setCoverHold: setCoverHold,
+    getCoverHoldState: getCoverHoldState,
     startFaceCover: startFaceCover,
     endFaceCover: endFaceCover,
     stopFaceCover: stopFaceCover,

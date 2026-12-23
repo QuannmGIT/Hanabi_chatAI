@@ -1,0 +1,90 @@
+{
+  "prop_files": {
+    "pmx": "Heart_Prop.pmx",
+    "glb": "Heart_Prop.glb",
+    "obj": "Heart_Prop.obj",
+    "mtl": "Heart_Prop.mtl"
+  },
+  "dimensions_mmd_units": {
+    "width": 0.4,
+    "height": 0.36,
+    "thickness": 0.18
+  },
+  "scale_note": "Trái tim cỡ nhỏ vừa nắm gọn trong lòng bàn tay Sparxie (~3.2 cm theo tỷ lệ nhân vật), nằm êm trên bề mặt lòng bàn tay không xuyên da và không tràn viền tay.",
+  "attachments": {
+    "right": {
+      "parent_bone_jp": "右手首",
+      "parent_bone_en": "wrist_R",
+      "mmd_pmx_local_pos": [
+        -0.2199,
+        -0.5615,
+        0.0151
+      ],
+      "mmd_pmx_local_quat": [
+        -0.58528,
+        0.25578,
+        0.7024,
+        0.31409
+      ],
+      "threejs_glb_local_pos": [
+        -0.2199,
+        -0.5615,
+        -0.0151
+      ],
+      "threejs_glb_local_quat": [
+        0.58528,
+        -0.25578,
+        0.7024,
+        0.31409
+      ],
+      "recommended_scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "left": {
+      "parent_bone_jp": "左手首",
+      "parent_bone_en": "wrist_L",
+      "mmd_pmx_local_pos": [
+        0.2199,
+        -0.5615,
+        0.0151
+      ],
+      "mmd_pmx_local_quat": [
+        0.58528,
+        0.25578,
+        0.7024,
+        -0.31409
+      ],
+      "threejs_glb_local_pos": [
+        0.2199,
+        -0.5615,
+        -0.0151
+      ],
+      "threejs_glb_local_quat": [
+        -0.58528,
+        -0.25578,
+        0.7024,
+        -0.31409
+      ],
+      "recommended_scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  },
+  "animation_sync_hints": {
+    "hide_during": [
+      "hands_hide_intro.vmd",
+      "hands_hide_hold.vmd",
+      "press_startle.vmd"
+    ],
+    "show_at_reveal_timestamp_s": 0.65,
+    "pop_in_duration_s": 0.18,
+    "float_bob_amplitude_mmd": 0.03,
+    "spin_speed_rad_s": 1.2,
+    "notes": "Ẩn hoàn toàn (visible = false) khi nắm tay để người chơi không nhìn lén qua kẽ ngón tay, rồi bật hiện mượt tại t = 0.65s ngay khi các ngón tay mở ra."
+  }
+}

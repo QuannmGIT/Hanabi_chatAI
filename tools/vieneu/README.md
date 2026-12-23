@@ -1,0 +1,601 @@
+# VieNeu-TTS-Rust
+
+[![CI](https://github.com/vuisme/VieNeu-TTS-Rust/actions/workflows/ci.yml/badge.svg)](https://github.com/vuisme/VieNeu-TTS-Rust/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vuisme/VieNeu-TTS-Rust?color=f97316&label=Release)](https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-22d3ee.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(x86__64%20%26%20ARM64)%20%7C%20macOS%20(ARM64%20%26%20Intel)%20%7C%20Docker-10b981.svg)](https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest)
+
+![VieNeu-TTS-Rust — Động cơ Giọng đọc AI Tiếng Việt 48 kHz & Nhân bản Giọng Thuần Rust](./docs/images/hero-4k.png)
+
+**VieNeu-TTS thuần Rust `v0.2.0` — Kiến trúc Đa Backend (`Candle` Thuần Rust mặc định + `ONNX Runtime` động), Không Python, không PyTorch.**
+Thư viện Rust (`vieneu-tts`), CLI dòng lệnh (`vieneu`) và **HTTP API chuẩn OpenAI** (`vieneu serve`) cho tổng hợp tiếng nói tiếng Việt **48 kHz (`v3-Turbo`)** & **24 kHz siêu nhẹ (`v3-Nano`)** với **25 giọng 3 miền Bắc · Trung · Nam** & **Zero-Shot Voice Cloning**:
+- **Mặc định 100% Thuần Rust (`Candle`)**: Chạy trực tiếp trọng số `.safetensors` (`BF16`/`FP32`), tệp lượng tử đơn lẻ **`.gguf` `Q8_0` chỉ 179 MB** (đóng gói sẵn cả model + MOSS codec), và **mọi checkpoint fine-tune tuỳ chỉnh trên HuggingFace** (`--hf-repo <owner/repo>`) mà **không cần tải hay cài ONNX Runtime** cho TTS & Streaming.
+- **Tăng tốc phần cứng chuẩn PyTorch**: Native **CUDA `BF16`** (khắc phục hoàn toàn sai lệch `INT8/FP32` của bản ONNX), **Apple Metal GPU + Accelerate AMX** tích hợp sẵn trên macOS Apple Silicon (`arm64`), và **CPU SIMD** đa nền tảng.
+- **Giữ song song `ONNX Runtime` động (`load-dynamic`)**: Phục vụ **Zero-Shot Voice Cloning** (`speaker_encoder.onnx` + `denoiser.onnx`), mô hình siêu nhẹ **`VieNeu-TTS-v3-Nano` (48M tham số, 24 kHz cho VPS 1–2 vCPU)**, và chế độ tương thích ngược `--backend onnx`.
+
+---
+
+## 1. So sánh hiệu năng & kiến trúc với Python `vieneu` gốc
+
+![VieNeu-TTS-Rust — So sánh thực chiến Rust vs Python gốc & 4 tính năng nổi bật](./docs/images/benchmark-4k.png)
+
+Đo thực tế trên cùng cấu hình: **Intel Core Gen 13 (6 luồng) + NVIDIA GeForce RTX 3060 12 GB**, Windows 11 x64, cùng đồ thị ONNX v3 Turbo, giọng **Hải Đăng**, tần số lấy mẫu **48 kHz mono**, câu mẫu tiếng Việt dài **~4.8 giây**:
+
+| Tiêu chí | **VieNeu-TTS-Rust (ONNX CUDA)** | **VieNeu-TTS-Rust (ONNX CPU)** | Python `vieneu 3.8.3` (PyTorch CUDA) | Python `vieneu 3.8.3` (ONNX CPU) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Thời gian import + nạp model (Cold Start)** | **2.43 s** (`0 ms` import) | **2.35 s** (`0 ms` import) | 7.20 s (`1.19 s` import + `6.01 s` load) | 4.66 s (`1.20 s` import + `3.46 s` load) |
+| **Độ trễ âm thanh đầu tiên — Streaming (`TTFA`)** | **154 ms** (**3.9× nhanh hơn**) | **180 ms** (**2.15× nhanh hơn**) | 607 ms | 387 ms |
+| **Tổng thời gian Streaming (~4.8s audio)** | **1.58 s** (`RTF = 0.329`) | **1.69 s** (`RTF = 0.346`) | 3.33 s (`RTF = 0.681`) | 3.24 s (`RTF = 0.687`) |
+| **Tổng hợp Batch (~4.8s audio)** | 1.40 s (`RTF = 0.292`, ONNX FP32) | **1.64 s** (`RTF = 0.336`, **1.72×**) | **0.53 s** (`RTF = 0.108`, PyTorch BF16)\* | 2.83 s (`RTF = 0.599`) |
+| **Hỗ trợ ONNX trên GPU CUDA** | **Có sẵn (`CUDAExecutionProvider`)** | Fallback tự động | Không (ép dùng PyTorch + `.safetensors`) | Chỉ CPU |
+| **RAM tiến trình (Working Set)** | **~1.04 GB** | **~1.46 GB** | ~2.4–3.2 GB (Python + PyTorch CUDA) | ~1.6–1.9 GB |
+| **Dung lượng bộ chạy (không tính model)** | **~11 MB** binary + ORT runtime | **~11 MB** binary + ~20 MB ORT CPU | ~5.5 GB (`Python` + `PyTorch CUDA` venv) | ~350–500 MB (`Python` + wheels) |
+| **Phụ thuộc Python / GIL / venv** | **Không (100% Native Binary)** | **Không (100% Native Binary)** | Có (Python 3.10–3.12 + pip/uv + GIL) | Có |
+| **HTTP API chuẩn OpenAI & Streaming** | **Tích hợp sẵn (`vieneu serve`)** | **Tích hợp sẵn (`vieneu serve`)** | Cần dựng thêm FastAPI/Uvicorn | Cần dựng thêm FastAPI/Uvicorn |
+| **Tải model HuggingFace không cần Python** | **Tích hợp sẵn (`vieneu download`)** | **Tích hợp sẵn (`vieneu download`)** | Cần `huggingface_hub` Python | Cần `huggingface_hub` Python |
+
+> **\*Ghi chú khách quan:** Ở chế độ tổng hợp Batch không stream trên GPU, bản Python PyTorch tận dụng nhân Tensor Cores `BF16` nên đạt `0.53 s` (`RTF 0.108`) so với `1.40 s` (`RTF 0.292`) của đồ thị ONNX `FP32` hiện tại (cả 2 checkpoint `base` và `enhanced` dùng chung kiến trúc đồ thị ONNX nên tốc độ suy luận tương đương nhau). Đổi lại, **VieNeu-TTS-Rust** vượt trội mạnh ở **khởi động lạnh nhanh hơn 3.0×**, **Streaming TTFA nhanh hơn 3.9× (`154 ms` vs `607 ms`, qua HTTP thực đo `166 ms`)**, **Streaming RTF nhanh hơn 2.1×**, **ONNX CPU nhanh hơn 1.72×–2.15×**, gọn nhẹ trong 1 binary ~11 MB và không cần cài đặt môi trường Python/PyTorch ~5.5 GB.
+
+### 🎧 Nghe đối chiếu trực tiếp 4 mẫu âm thanh thực tế (48 kHz WAV — giọng Hải Đăng)
+
+Cả 4 mẫu dưới đây đều được tổng hợp trên cùng máy (**RTX 3060 12 GB + Intel Core Gen 13**), cùng checkpoint mặc định [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo), cùng giọng **Hải Đăng**, `seed = 42`, `temperature = 0.8, top_k = 25, top_p = 0.95, repetition_penalty = 1.2`, cho cùng một câu tiếng Việt:
+> *"Xin chào các bạn, đây là bản thu tiếng Việt bốn mươi tám kilôhéc để so sánh trực tiếp chất lượng âm thanh giữa bốn chế độ chạy."*
+
+| # | Chế độ chạy | Nghe / Tải mẫu (48 kHz WAV) | Độ chính xác trọng số | Thời lượng | Độ giống giọng gốc (`SECS`) |
+| :-: | :--- | :--- | :--- | :---: | :---: |
+| 1 | **VieNeu-TTS-Rust (ONNX CUDA)** | [🔊 Tải / Nghe WAV](https://github.com/vuisme/VieNeu-TTS-Rust/raw/main/examples/compare/1_rust_onnx_cuda.wav) (`examples/compare/1_rust_onnx_cuda.wav`) | Backbone `FP32` + Acoustic `INT8` + MOSS ONNX | `6.24 s` (`585 KB`) | **`0.884`** |
+| 2 | **VieNeu-TTS-Rust (ONNX CPU)** | [🔊 Tải / Nghe WAV](https://github.com/vuisme/VieNeu-TTS-Rust/raw/main/examples/compare/2_rust_onnx_cpu.wav) (`examples/compare/2_rust_onnx_cpu.wav`) | Backbone `FP32` + Acoustic `INT8` + MOSS ONNX | `5.68 s` (`533 KB`) | `0.832` |
+| 3 | **Python `vieneu` (PyTorch CUDA)** | [🔊 Tải / Nghe WAV](https://github.com/vuisme/VieNeu-TTS-Rust/raw/main/examples/compare/3_python_pytorch_cuda.wav) (`examples/compare/3_python_pytorch_cuda.wav`) | Backbone `BF16` + Acoustic `BF16` + MOSS PyTorch | `6.24 s` (`585 KB`) | `0.843` |
+| 4 | **Python `vieneu` (ONNX CPU)** | [🔊 Tải / Nghe WAV](https://github.com/vuisme/VieNeu-TTS-Rust/raw/main/examples/compare/4_python_onnx_cpu.wav) (`examples/compare/4_python_onnx_cpu.wav`) | Backbone `FP32` + Acoustic `INT8` + MOSS ONNX | `6.72 s` (`630 KB`) | `0.860` |
+
+> **Phân tích đối chiếu kỹ thuật từng tầng giữa PyTorch CUDA (`BF16`) và ONNX (`CUDA` / `CPU`):**
+> - **MOSS Audio Codec 48 kHz (PyTorch CUDA vs ONNX):** Với cùng chuỗi mã RVQ 16 tầng, waveform giải mã trùng khớp **`r = 1.000000` (`SNR = 74.11 dB`)** — hoàn toàn tương đương ở mức nghe thực tế.
+> - **Semantic Backbone 12 lớp Qwen3 (PyTorch `BF16` vs ONNX `FP32` 415 MB):** Độ tương đồng vector ẩn cuối đạt **`cosine = 0.999985`**.
+> - **Acoustic Decoder 16 tầng RVQ (`vieneu_acoustic_cached.onnx`):** Trong gói `onnx_update/` thượng nguồn, 5 ma trận chiếu của Acoustic Decoder được lượng tử hoá động sang `INT8` (`DynamicQuantizeLinear` + `MatMulInteger`), cho độ tương đồng logit `0.997–0.9998` (trùng Top-1 **15/16 codebook** so với PyTorch `BF16`). Chênh lệch nhỏ ở tầng RVQ cao kết hợp với lấy mẫu ngẫu nhiên (`temperature = 0.8`) có thể tạo khác biệt nhẹ về sắc thái/độ mượt giữa từng lần sinh; chất lượng giữa **ONNX CUDA** và **ONNX CPU** tương đương nhau.
+> - *Lưu ý tránh giảm chất lượng:* Không nên dùng thư mục `onnx_int8` (lượng tử hoá cả Backbone) trên CPU thiếu tập lệnh `VNNI` (dễ bão hoà `MatMulInteger` gây méo tiếng); với Voice Cloning từ đoạn mẫu thu âm sẵn sạch, nên thử thêm `--no-denoise` để giữ nguyên 100% âm sắc gốc.
+
+---
+
+## 2. Các Model & Backend Hỗ Trợ (`v0.2.0` Multi-Backend)
+
+| Model (`--model`) | Định dạng & Backend | Kho HuggingFace | Tần số & Giọng | Dung lượng tải | Khuyến nghị sử dụng |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **`base` *(Mặc định)*** | **Pure-Rust `Candle`** (`.safetensors` + MOSS `.safetensors`) — hoặc `--backend onnx` | [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) | **48 kHz** · 25 giọng | **~343 MB** *(0 cần ORT)* | Mặc định cho chất lượng gốc chuẩn PyTorch (`BF16` CUDA / `FP16` Metal / `FP32` CPU). |
+| **`q8` *(GGUF 1 file)*** | **Pure-Rust `Candle`** (`audiocpp` `.gguf` `Q8_0` tích hợp sẵn MOSS codec + tokenizer) | [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) (`gguf/vieneu-v3-turbo-q8_0.gguf`) | **48 kHz** · 25 giọng | **~186 MB** *(1 file duy nhất, 0 cần ORT)* | Tải nhanh nhất, tiết kiệm RAM tối đa (chỉ ~250–350 MB RAM) mà vẫn giữ âm thanh 48 kHz. |
+| **`nano` *(Siêu nhẹ VPS)*** | **Dynamic `ORT`** (Flow-matching 48M tham số, Euler ODE) | [`pnnbao-ump/VieNeu-TTS-v3-Nano`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Nano) | **24 kHz** · 11 giọng | **~285 MB** + ORT CPU | Tối ưu riêng cho VPS giá rẻ 1–2 vCPU / máy cấu hình yếu không có GPU; hỗ trợ `--steps 8 --sway -1` để tăng tốc 2×. |
+| **`enhanced` *(Gated)*** | **Pure-Rust `Candle`** (`.safetensors`) — hoặc `--backend onnx` | [`blaze-voice-ai/vienue-v3-turbo-enhanced`](https://huggingface.co/blaze-voice-ai/vienue-v3-turbo-enhanced) | **48 kHz** · 25 giọng | **~585 MB** *(cần Accept + `HF_TOKEN`)* | Bản tinh chỉnh nâng cao (cải thiện độ tự nhiên & sắc thái giọng). |
+| **`--hf-repo <owner/repo>`** | **Tự nhận diện** (`.safetensors` / `.gguf` / `onnx_update/` / `onnx_int8/` / Nano) | Bất kỳ repo fine-tune VieNeu nào trên HuggingFace | 48 kHz / 24 kHz | Tự động | Chạy thẳng mọi checkpoint cộng đồng fine-tune mà không cần viết lại code hay convert sang ONNX! |
+| **Codec 48 kHz *(tự tải kèm)*** | **Pure-Rust `Candle`** (`.safetensors`) / ONNX | [`OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano`](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano) | **48 kHz** (full, stream, encode) | ~88 MB | Tự động dùng chung cho `base`, `enhanced` và các model fine-tune `.safetensors` (bản `q8` đã nhúng sẵn bên trong `.gguf`). |
+
+> **Chọn Backend thủ công (`--backend` hoặc `VIENEU_BACKEND`):**
+> - `--backend auto` *(mặc định)*: Ưu tiên chạy **Pure-Rust `Candle`** (`.safetensors` hoặc `.gguf`), tự động chuyển sang `ORT` nếu thư mục checkpoint chỉ có `onnx_update/` hoặc khi dùng `--model nano`.
+> - `--backend candle`: Ép chạy 100% thuần Rust trên Candle (không đụng tới `onnxruntime`).
+> - `--backend onnx`: Ép chạy đồ thị ONNX Runtime (`onnx_update/` / `onnx_int8/`).
+> - Khi dùng `vieneu download` ở chế độ mặc định (`Candle`), công cụ **không tải `onnxruntime`**. Nếu bạn cần thêm tính năng **Nhân bản giọng mẫu mới (`vieneu clone`)**, hãy thêm cờ `--with-clone` (`./vieneu download --model base --with-clone`) — các gói phát hành GitHub Releases & Docker image đã đóng gói sẵn `runtime/` ONNX Runtime nên dùng `clone` được ngay sau khi tải `speaker_encoder.onnx`!
+
+> [!IMPORTANT]
+> **Hướng dẫn tải bản `enhanced` (Gated Repository trên HuggingFace):**
+> Kho [`blaze-voice-ai/vienue-v3-turbo-enhanced`](https://huggingface.co/blaze-voice-ai/vienue-v3-turbo-enhanced) yêu cầu xác nhận điều khoản trước khi tải. Nếu bạn muốn dùng bản `enhanced`, hãy làm đúng **3 bước** sau:
+> 1. Đăng nhập tài khoản HuggingFace, truy cập **https://huggingface.co/blaze-voice-ai/vienue-v3-turbo-enhanced** và bấm **Accept / Agree** để mở quyền tải.
+> 2. Tạo Access Token (chỉ cần quyền **Read**) tại **https://huggingface.co/settings/tokens** (dạng `hf_...`).
+> 3. Truyền token khi tải model:
+>    ```bash
+>    # Truyền trực tiếp qua tham số:
+>    ./vieneu download --model enhanced --hf-token hf_xxxxxxxxxxxxx
+>
+>    # Hoặc qua biến môi trường:
+>    # Linux / macOS:
+>    HF_TOKEN=hf_xxxxxxxxxxxxx ./vieneu download --model enhanced
+>    # Windows PowerShell:
+>    $env:HF_TOKEN = "hf_xxxxxxxxxxxxx"; .\vieneu.exe download --model enhanced
+>    ```
+> Sau khi tải xong, truyền `--model enhanced` khi chạy (`./vieneu speak --model enhanced ...` / `./vieneu serve --model enhanced`) hoặc đặt biến môi trường `VIENEU_MODEL=enhanced`.
+
+---
+
+## 3. Cài đặt & Hướng dẫn chạy nhanh (macOS · Linux · Windows)
+
+Mọi gói phát hành trên [GitHub Releases](https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest) đã đóng gói sẵn binary `vieneu`, thư viện `ONNX Runtime` CPU và danh mục **25 giọng Việt 3 miền** (`assets/voices_v3_turbo.json`) — bạn chỉ cần giải nén và gõ `download` để tải model gốc miễn phí từ HuggingFace (không cần Python, không cần `HF_TOKEN`).
+
+| Nền tảng | Kiến trúc | Tệp phát hành (GitHub Releases) | Tăng tốc Candle & ONNX Runtime đóng gói sẵn |
+| :--- | :---: | :--- | :--- |
+| **macOS Apple Silicon (M1–M4)** | `arm64` | `vieneu-macos-arm64.tar.gz` | **Candle Metal GPU + Accelerate AMX** + ORT `v1.19.2` (tự nâng `v1.31.1` trên macOS 14.4+) |
+| **macOS Intel** | `x86_64` | `vieneu-macos-x86_64.tar.gz` | **Candle Accelerate** + ORT `v1.19.2` (tự nâng `v1.23.2` trên macOS 14.4+) |
+| **Linux (Ubuntu 18.04–26.04 / Debian / RHEL)** | `x86_64` | `vieneu-linux-x86_64.tar.gz` | **Candle Pure-Rust** (`GLIBC 2.27+`) + ORT `v1.31.1` (tự hạ `v1.19.2` nếu `glibc < 2.28`) |
+| **Linux ARM64 (Oracle Ampere / Graviton / Hetzner CAX)** | `arm64` | `vieneu-linux-arm64.tar.gz` | **Candle Pure-Rust** (`GLIBC 2.28+`) + ORT `v1.31.1` (tự hạ `v1.19.2` nếu `glibc < 2.28`) |
+| **Windows 10 / 11** | `x86_64` | `vieneu-windows-x86_64.zip` | **Candle Pure-Rust** + ORT `v1.31.1` (CPU, nâng cấp CUDA qua `--ort cuda\|cuda12\|cuda13`) |
+| **Docker Image (GHCR)** | `amd64` & `arm64` | `ghcr.io/vuisme/vieneu-tts-rust:latest` / `:cuda12` | `:cuda12` biên dịch sẵn **Candle CUDA `BF16`** + ORT CUDA 12 + `ffmpeg` |
+
+### 🍎 macOS (Apple Silicon M1–M4 & Intel `x86_64`)
+
+```bash
+# 1A. Máy Mac Apple Silicon (M1 / M2 / M3 / M4 — arm64):
+curl -fLO https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest/download/vieneu-macos-arm64.tar.gz
+tar -xzf vieneu-macos-arm64.tar.gz && cd vieneu-macos-arm64
+
+# 1B. HOẶC máy Mac chip Intel (x86_64):
+curl -fLO https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest/download/vieneu-macos-x86_64.tar.gz
+tar -xzf vieneu-macos-x86_64.tar.gz && cd vieneu-macos-x86_64
+
+# Gỡ chặn Gatekeeper nếu tải qua trình duyệt:
+xattr -dr com.apple.quarantine . 2>/dev/null || true
+
+# 2. Tải model gốc miễn phí + Codec 48 kHz + sea_g2p.bin từ HuggingFace
+./vieneu download
+
+# 3. Đọc thử & phát âm thanh ngay trên loa Mac (afplay có sẵn trên macOS)
+./vieneu speak -v hai_dang -t "Xin chào, đây là giọng tiếng Việt chạy trực tiếp trên máy Mac!" -o hello.wav && afplay hello.wav
+
+# 4. (Tuỳ chọn) Nhân bản giọng từ đoạn mẫu 3.5–5 giây & nghe thử
+./vieneu clone --ref sample_4s.wav --id giong_toi -t "Thử nhân bản giọng nói trên macOS." -o cloned.wav && afplay cloned.wav
+
+# 5. (Tuỳ chọn) Mở máy chủ HTTP API chuẩn OpenAI tại cổng 8080
+./vieneu serve --host 127.0.0.1 --port 8080
+```
+
+> **Mẹo trên macOS:**
+> - File `.wav` chạy **100% thuần Rust** không cần cài thêm gì. Nếu muốn nhân bản giọng từ `.mp3`/`.m4a` hoặc trả `mp3`/`opus` qua HTTP API, cài thêm FFmpeg: `brew install ffmpeg`.
+> - **Tương thích mọi đời macOS (11 Big Sur → 15 Sequoia+):** Cả 2 gói `arm64` và `x86_64` đóng sẵn ONNX Runtime `v1.19.2` (`minos 11.0`, tránh lỗi thiếu symbol `CoreML` như `MLComputePlan` trên macOS 11–14.3). Khi chạy `./vieneu download`, chương trình tự động nhận diện phiên bản macOS thực tế: giữ `v1.19.2` nếu macOS `< 14.4`, và tự nâng lên `v1.31.1` (Apple Silicon) hoặc `v1.23.2` (Intel) trên macOS `>= 14.4`.
+
+### 🐧 Linux & Ubuntu VPS (`x86_64` & `arm64` — Ubuntu 18.04–26.04 / Debian 10–13 / Rocky / Alma / WSL2)
+
+```bash
+# 1A. Máy chủ / VPS chip x86_64 (Intel / AMD — phổ biến nhất):
+curl -fLO https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest/download/vieneu-linux-x86_64.tar.gz
+tar -xzf vieneu-linux-x86_64.tar.gz && cd vieneu-linux-x86_64 && chmod +x ./vieneu
+
+# 1B. HOẶC VPS chip ARM64 / aarch64 (Oracle Cloud Ampere A1, AWS Graviton, Hetzner CAX):
+curl -fLO https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest/download/vieneu-linux-arm64.tar.gz
+tar -xzf vieneu-linux-arm64.tar.gz && cd vieneu-linux-arm64 && chmod +x ./vieneu
+
+# 2A. Tải model gốc miễn phí (tự kiểm tra glibc: dùng v1.31.1 trên Ubuntu 20.04+ hoặc tự tải v1.19.2 trên glibc < 2.28)
+./vieneu download
+
+# 2B. HOẶC nếu VPS có GPU NVIDIA (x86_64): tự nhận diện CUDA 12 / CUDA 13 (hoặc chỉ định rõ cuda12/cuda13)
+./vieneu download --ort cuda     # tự dò CUDA 12 hay CUDA 13 trên hệ thống
+# ./vieneu download --ort cuda12 # hoặc: --ort cuda13
+./vieneu info
+
+# 3. Tổng hợp giọng đọc 48 kHz (chạy thuần headless không cần X11/ALSA/PulseAudio/OpenSSL)
+./vieneu speak -v hai_dang -t "Xin chào, đây là giọng tiếng Việt thuần Rust trên Ubuntu VPS!" -o hello.wav
+
+# 4. (Tuỳ chọn) Nhân bản giọng từ tệp mẫu 3.5–5 giây
+./vieneu clone --ref sample_4s.wav --id giong_toi -t "Thử nhân bản giọng nói trên Linux." -o cloned.wav
+
+# 5. Mở máy chủ HTTP API chuẩn OpenAI (hỗ trợ sẵn SIGTERM cho systemd / Docker)
+./vieneu serve --host 0.0.0.0 --port 8080
+```
+
+> **Mẹo triển khai trên Ubuntu VPS:**
+> - **Tương thích mọi đời Ubuntu / Debian (`GLIBC 2.27+`):** Binary `vieneu` được biên dịch ở ngưỡng `GLIBC 2.27` (`x86_64`) / `2.28` (`arm64`), chạy thẳng không cần cài thêm gói hệ thống trên **Ubuntu 20.04 / 22.04 / 24.04 / 26.04, Debian 11/12/13, Rocky/Alma/RHEL 8–10** (với Ubuntu 18.04 `glibc 2.27`, chạy `./vieneu download` sẽ tự động đổi sang `ONNX Runtime v1.19.2` tương thích).
+> - **Tập lệnh CPU (`Không bắt buộc AVX2`):** Cả binary `vieneu` lẫn `ONNX Runtime` (`MLAS` / `CPUIDInfo`) đều biên dịch ở mức nền chuẩn **`SSE2`** trên `x86_64` (và **`NEON`** mặc định trên `ARM64`), tự nhận diện `CPUID` lúc chạy (`SSE2` → `AVX` → `AVX2 + FMA` → `AVX-512` / `VNNI`) nên chạy an toàn trên cả CPU cũ hoặc vCPU không có `AVX2` mà không bị lỗi `Illegal instruction`. Tuy nhiên, CPU có **`AVX2 + FMA`** (Intel Gen 4+ / Xeon v3+ / mọi đời AMD Ryzen & EPYC) sẽ suy luận `FP32` nhanh hơn **~2×–3.5×** — khi thuê KVM VPS nên ưu tiên cấu hình `host-passthrough` (kiểm tra bằng `lscpu | grep -i avx2`) thay vì `qemu64` bị ẩn cờ `AVX2`, và tránh dùng bản lượng tử hoá toàn bộ Backbone `onnx_int8` trên CPU thiếu `VNNI`.
+> - **Hỗ trợ MP3 / Opus / FLAC / AAC:** Chỉ cần cài `sudo apt-get update && sudo apt-get install -y ffmpeg` — `vieneu` tự động nhận diện `/usr/bin/ffmpeg` của Ubuntu/Debian.
+> - **GPU NVIDIA trên Ubuntu VPS:** `vieneu` tự nạp trước thư viện CUDA/cuDNN từ `/usr/local/cuda/lib64`, `runtime/cuda` hoặc biến `VIENEU_CUDA_LIB_DIR` (nếu thiếu CUDA/cuDNN, tự động fallback mượt sang CPU).
+> - **Tài nguyên VPS khuyến nghị:**
+>   - Ổ cứng: `~710 MB` (model `base` + codec MOSS + `sea_g2p.bin` + runtime; nên trống **≥ 1.5 GB**).
+>   - RAM thực đo trên Linux: **`~1.0–1.4 GB`** lúc đang tổng hợp, tự động hạ về **`~42 MB`** sau **20 giây** nhàn rỗi nhờ `malloc_trim(0)` (`--idle-timeout 20`). VPS **≥ 2 GB RAM** chạy mượt ngay; với **VPS 1 GB RAM**, nên bật thêm **2 GB Swap** (`sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`).
+> - **Chạy nền bền vững bằng `systemd`:** `vieneu serve` bắt chuẩn cả `SIGINT` lẫn `SIGTERM`, phù hợp cấu hình service `/etc/systemd/system/vieneu.service`:
+>   ```ini
+>   [Unit]
+>   Description=VieNeu-TTS-Rust OpenAI HTTP API
+>   After=network.target
+>
+>   [Service]
+>   WorkingDirectory=/opt/vieneu-linux-x86_64
+>   ExecStart=/opt/vieneu-linux-x86_64/vieneu serve --host 0.0.0.0 --port 8080 --idle-timeout 20
+>   Restart=on-failure
+>   RestartSec=3
+>
+>   [Install]
+>   WantedBy=multi-user.target
+>   ```
+
+### 🐳 Triển khai nhanh bằng Docker & Docker Compose (GHCR dựng sẵn — CPU & NVIDIA GPU)
+
+Docker image được build và phát hành tự động lên **GitHub Container Registry (GHCR)** qua GitHub Actions ([`.github/workflows/docker.yml`](.github/workflows/docker.yml)), tích hợp sẵn `ffmpeg` cho MP3/Opus/FLAC/AAC + `HEALTHCHECK` không đánh thức model khi đang giải phóng RAM:
+
+| Image GHCR | Kiến trúc | Mô tả |
+| :--- | :---: | :--- |
+| `ghcr.io/vuisme/vieneu-tts-rust:latest` (hoặc `:0.2.0`, `:cpu`) | `linux/amd64`, `linux/arm64` | Bản CPU (Ubuntu 24.04 + Pure-Rust Candle + ORT `v1.31.1` + `ffmpeg`) cho mọi VPS x86_64 & ARM64 |
+| `ghcr.io/vuisme/vieneu-tts-rust:cuda12` (hoặc `:0.2.0-cuda12`, `:gpu`) | `linux/amd64` | Bản GPU NVIDIA (CUDA 12.6 + cuDNN 9 + **Candle CUDA `BF16`** + ORT CUDA 12 + `ffmpeg`) |
+
+#### Cách 1: Chạy ngay bằng Docker Compose (2 lệnh — không cần clone repo hay cài Rust!)
+
+```bash
+# 1. Tải đúng tệp docker-compose.yml về VPS
+curl -fLO https://raw.githubusercontent.com/vuisme/VieNeu-TTS-Rust/main/docker-compose.yml
+
+# 2A. Chạy trên mọi VPS / máy chủ CPU (kéo image dựng sẵn từ GHCR, tự tải model `base` vào ./models ở lần đầu):
+docker compose up -d
+
+# 2B. HOẶC chạy trên VPS có GPU NVIDIA (yêu cầu nvidia-container-toolkit):
+docker compose --profile gpu up -d vieneu-gpu
+
+# 3. Theo dõi tiến độ tải model & kiểm tra API:
+docker compose logs -f
+curl http://127.0.0.1:8080/health
+curl -X POST http://127.0.0.1:8080/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"voice":"hai_dang","input":"Xin chào từ VieNeu Rust chạy trên Docker Compose!","response_format":"mp3"}' \
+  --output hello.mp3
+
+# 4. Dừng dịch vụ êm ái (bắt SIGTERM trực tiếp tại PID 1 trong < 2 giây):
+docker compose down
+```
+
+#### Cách 2: Chạy 1 lệnh `docker run` trực tiếp (không cần cả `docker-compose.yml`)
+
+```bash
+# CPU (tự chọn amd64 hoặc arm64 theo máy chủ):
+docker run -d --name vieneu-tts --restart unless-stopped \
+  -p 8080:8080 -v ./models:/app/models -v ./voices:/app/voices \
+  ghcr.io/vuisme/vieneu-tts-rust:latest
+
+# GPU NVIDIA (CUDA 12 + cuDNN 9):
+docker run -d --gpus all --name vieneu-tts-gpu --restart unless-stopped \
+  -p 8080:8080 -v ./models:/app/models -v ./voices:/app/voices \
+  ghcr.io/vuisme/vieneu-tts-rust:cuda12
+```
+
+> **Tự build Docker image cục bộ từ mã nguồn:** `git clone https://github.com/vuisme/VieNeu-TTS-Rust.git && cd VieNeu-TTS-Rust && docker build -t ghcr.io/vuisme/vieneu-tts-rust:latest .` (hoặc thêm `--build-arg RUNTIME_IMAGE=nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04 --build-arg ORT_FLAVOR=cuda12` cho GPU).
+
+**Biến môi trường hỗ trợ trong `docker-compose.yml` (có thể đặt trong tệp `.env` cùng thư mục):**
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+| :--- | :---: | :--- |
+| `VIENEU_PORT` | `8080` | Cổng HTTP ánh xạ ra máy chủ (`<VIENEU_PORT>:8080`) |
+| `VIENEU_BACKEND` | `auto` | Runtime backend (`auto` = ưu tiên Pure-Rust Candle; `candle`; `onnx`) |
+| `VIENEU_MODEL` | `base` | Model sử dụng: `base` (Candle 48 kHz), `q8` (GGUF 179 MB 48 kHz), `nano` (24 kHz VPS nhẹ), `enhanced` (cần `HF_TOKEN`) |
+| `VIENEU_IDLE_TIMEOUT` | `20` | Số giây nhàn rỗi trước khi tự giải phóng model khỏi RAM/VRAM (`0` để giữ nóng liên tục) |
+| `VIENEU_API_KEY` | *(trống)* | Khoá bảo mật `Authorization: Bearer <key>` cho mọi API trừ `/health` |
+| `HF_TOKEN` | *(trống)* | HuggingFace Read Token (chỉ cần khi đặt `VIENEU_MODEL=enhanced`) |
+| `HF_ENDPOINT` | `https://huggingface.co` | Tuỳ chọn mirror HuggingFace (ví dụ `https://hf-mirror.com`) |
+
+> Dữ liệu model (`./models:/app/models`) và thư viện giọng nhân bản (`./voices:/app/voices`) được gắn volume bền vững trên máy chủ — khi `docker compose restart` hay cập nhật image sẽ không cần tải lại model.
+
+### 🪟 Windows (`x86_64` — PowerShell)
+
+```powershell
+# 1. Tải bản dựng sẵn cho Windows x64 & giải nén
+Invoke-WebRequest -Uri "https://github.com/vuisme/VieNeu-TTS-Rust/releases/latest/download/vieneu-windows-x86_64.zip" -OutFile "vieneu-win.zip"
+Expand-Archive -Path "vieneu-win.zip" -DestinationPath "vieneu" -Force
+Set-Location "vieneu"
+
+# 2. Tải model gốc miễn phí (thêm `--ort cuda12` hoặc `--ort cuda13` nếu máy có GPU NVIDIA)
+.\vieneu.exe download
+
+# 3. Tổng hợp giọng đọc 48 kHz & mở nghe ngay
+.\vieneu.exe speak -v hai_dang -t "Xin chào từ VieNeu Rust trên Windows!" -o hello.wav
+Start-Process .\hello.wav
+
+# 4. (Tuỳ chọn) Mở máy chủ HTTP API chuẩn OpenAI tại cổng 8080
+.\vieneu.exe serve --host 127.0.0.1 --port 8080
+```
+
+### Cách B: Build trực tiếp từ mã nguồn (macOS / Linux / Windows)
+Yêu cầu: Rust `1.92+` (Edition 2024).
+
+```bash
+git clone https://github.com/vuisme/VieNeu-TTS-Rust.git
+cd VieNeu-TTS-Rust
+
+# Build mặc định (100% Pure Rust, không cần CUDA/Xcode):
+cargo build --release --bin vieneu
+# Tuỳ chọn bật GPU native cho Candle:
+#   macOS Apple Silicon: cargo build --release --features metal,accelerate --bin vieneu
+#   Linux/Windows CUDA : cargo build --release --features cuda --bin vieneu
+
+# Tải model gốc mặc định (Pure-Rust Candle .safetensors — không cần ONNX Runtime):
+./target/release/vieneu download --model base
+# Hoặc tải bản GGUF Q8_0 gọn nhẹ 1 file duy nhất (179 MB):
+./target/release/vieneu download --model q8
+# Hoặc tải bản siêu nhẹ VieNeu-TTS-v3-Nano (24 kHz cho VPS 1-2 vCPU):
+./target/release/vieneu download --model nano
+
+# Kiểm tra hệ thống (Candle accelerators, ONNX Runtime, trạng thái model)
+./target/release/vieneu info
+```
+
+> **Tuỳ chọn tải nâng cao:**
+> - Tải kèm tài nguyên nhân bản giọng (`speaker_encoder.onnx` + `denoiser.onnx` + ORT): thêm `--with-clone`
+> - Tải qua mirror HuggingFace: `HF_ENDPOINT=https://hf-mirror.com ./vieneu download` (hoặc `--hf-endpoint ...`)
+> - Tải bản ONNX cũ thay vì Candle: `./vieneu download --model base --backend onnx`
+> - Tải bất kỳ checkpoint fine-tune VieNeu nào trên HuggingFace (`.safetensors` / `.gguf` / ONNX / Nano): `./vieneu download --hf-repo <owner/repo> --hf-rev main`
+> - Tự động tải model ở lần chạy đầu tiên nếu thư mục `models/` còn trống: thêm `--auto-download` vào `speak`, `stream`, `clone` hoặc `serve`.
+
+---
+
+## 4. Danh sách đầy đủ 25 Giọng Đọc Tiếng Việt Hỗ Trợ Sẵn
+
+Thư viện đóng gói sẵn **25 giọng đọc tiếng Việt** phủ đủ **3 miền (14 Bắc · 2 Trung · 9 Nam)** và cả **2 giới tính (14 Nam · 11 Nữ)** trong `assets/voices_v3_turbo.json`.
+Bạn có thể gọi giọng bằng **tên có dấu** (`"Hải Đăng"`), **slug không dấu** (`hai_dang` / `hai-dang` — rất tiện cho terminal/API), hoặc **bí danh cũ** (`"Minh Quân Pro"`).
+
+| # | Tên giọng | Slug không dấu | Giới tính | Vùng miền | Phong cách | Bí danh (Aliases) |
+| :-: | :--- | :--- | :---: | :---: | :--- | :--- |
+| 1 | ⭐ **Adam bựa** | `adam_bua` | Nam | Bắc | Tự nhiên | — |
+| 2 | ⭐ **Trúc Ly** | `truc_ly` | Nữ | Bắc | Tự nhiên | — |
+| 3 | ⭐ **Thiện Minh** | `thien_minh` | Nam | Bắc | Kể chuyện | `Anh Khôi` |
+| 4 | ⭐ **Mai Anh** | `mai_anh` | Nữ | Bắc | Tin tức | — |
+| 5 | ⭐ **Hải Đăng** *(Mặc định)* | `hai_dang` | Nam | Bắc | Tự nhiên | `Minh Quân Pro`, `Minh Quân` |
+| 6 | ⭐ **Thùy Dung** | `thuy_dung` | Nữ | Nam | Tin tức | — |
+| 7 | ⭐ **Thiền Tâm Đức** | `thien_tam_duc` | Nam | Bắc | Kể chuyện | — |
+| 8 | ⭐ **Ngọc Huyền** | `ngoc_huyen` | Nữ | Bắc | Tự nhiên | — |
+| 9 | ⭐ **Quang Sơn** | `quang_son` | Nam | Trung | Tự nhiên | — |
+| 10 | ⭐ **Ngọc Trân** | `ngoc_tran` | Nữ | Trung | Tự nhiên | — |
+| 11 | **Adam** | `adam` | Nam | Nam | Tự nhiên | — |
+| 12 | **Kim Thanh** | `kim_thanh` | Nữ | Nam | Đọc truyện | — |
+| 13 | **Minh Triết** | `minh_triet` | Nam | Nam | Tin tức | — |
+| 14 | **Minh Đức** | `minh_duc` | Nam | Bắc | Tin tức | — |
+| 15 | **Mỹ Duyên** | `my_duyen` | Nữ | Nam | Đọc truyện | — |
+| 16 | **Ngọc Linh** | `ngoc_linh` | Nữ | Bắc | Kể chuyện | — |
+| 17 | **Phạm Tuyên** | `pham_tuyen` | Nam | Bắc | Tự nhiên | — |
+| 18 | **Quốc Tuấn** | `quoc_tuan` | Nam | Bắc | Tự nhiên | `Mạnh Dũng` |
+| 19 | **Quỳnh Anh** | `quynh_anh` | Nữ | Bắc | Đọc truyện | — |
+| 20 | **Thanh Bình** | `thanh_binh` | Nam | Bắc | Kể chuyện | — |
+| 21 | **Thái Sơn** | `thai_son` | Nam | Nam | Kể chuyện | — |
+| 22 | **Thục Đoan** | `thuc_doan` | Nữ | Nam | Kể chuyện | — |
+| 23 | **Xuân Vĩnh** | `xuan_vinh` | Nam | Bắc | Tự nhiên | — |
+| 24 | **Đoan Trang** | `doan_trang` | Nữ | Bắc | Tự nhiên | — |
+| 25 | **Đức Trí** | `duc_tri` | Nam | Nam | Đọc truyện | — |
+
+> *Mẹo tra cứu nhanh ngay trên terminal:*
+> ```bash
+> ./vieneu voices                        # Liệt kê đủ 25 giọng + các giọng clone đã lưu
+> ./vieneu voices --region Nam           # Lọc giọng miền Nam (Bắc | Trung | Nam)
+> ./vieneu voices --gender nu --region Bac
+> ./vieneu voices --style tin_tuc        # Lọc theo phong cách (tu_nhien | tin_tuc | doc_truyen)
+> ./vieneu voices --json                 # Xuất JSON đầy đủ để tích hợp tool khác
+> ```
+
+### Ánh xạ bí danh OpenAI TTS SDK (trên HTTP API `/v1/audio/speech`)
+Giúp các ứng dụng/SDK vốn gọi OpenAI TTS chạy thẳng sang tiếng Việt mà không cần sửa cấu hình tên giọng:
+
+| OpenAI Voice | Ánh xạ sang giọng VieNeu | Đặc trưng |
+| :--- | :--- | :--- |
+| `alloy` | **Hải Đăng** (`hai_dang`) | Nam · Bắc · Tự nhiên (mặc định) |
+| `echo` | **Minh Đức** (`minh_duc`) | Nam · Bắc · Tin tức |
+| `fable` | **Thanh Bình** (`thanh_binh`) | Nam · Bắc · Kể chuyện |
+| `onyx` | **Đức Trí** (`duc_tri`) | Nam · Nam · Đọc truyện |
+| `nova` | **Ngọc Huyền** (`ngoc_huyen`) | Nữ · Bắc · Tự nhiên |
+| `shimmer` | **Mai Anh** (`mai_anh`) | Nữ · Bắc · Tin tức |
+
+### Thẻ cảm xúc nội tuyến & Chuẩn hoá văn bản G2P thuần Rust
+Động cơ `sea-g2p` tự động chuẩn hoá số, tiền tệ, phần trăm, ngày giờ, chữ viết tắt song ngữ Việt–Anh (ví dụ `"Giá SP500 hôm nay là 4.200,5 điểm"` → `"giá ét pê năm trăm hôm nay là bốn nghìn hai trăm phẩy năm điểm"`) và hỗ trợ chèn trực tiếp thẻ cảm xúc vào văn bản:
+
+| Thẻ trong văn bản | Token nội bộ | Hiệu ứng |
+| :--- | :--- | :--- |
+| `[cười]` | `<\|emotion_1\|>` | Bật cười tự nhiên trong câu thoại |
+| `[thở dài]` | `<\|emotion_2\|>` | Thở dài nhẹ diễn cảm |
+| `[hắng giọng]` | `<\|emotion_3\|>` | Hắng giọng trước khi nói tiếp |
+
+---
+
+## 5. Nhân bản Giọng nói (Zero-Shot Voice Cloning)
+
+`VieNeu-TTS-Rust` tích hợp hoàn chỉnh đường ống **Zero-Shot Voice Cloning** chạy 100% bằng Rust + ONNX Runtime (không cần fine-tune, chỉ cần **1 đoạn ghi âm mẫu ngắn 3.5–5.0 giây**):
+
+```text
+Tệp giọng mẫu (.wav / .mp3 / .m4a / .ogg / .flac)
+   │
+   ▼ 1. Giải mã đơn kênh (WAV thuần Rust; tự fallback FFmpeg cho MP3/M4A/OGG)
+   ▼ 2. Cắt khoảng lặng 2 đầu (Edge-only silence trim `top_db = 30`, tối đa 8s, giữ nguyên nhịp thở giữa câu)
+   ▼ 3. Phát hiện & tách nhạc nền tự động (AudioSet ONNX -> nếu có BGM, tự tách lời bằng HTDemucs ONNX)
+   ▼ 4. Khử nhiễu thông minh (`denoiser.onnx` + Adaptive Denoise Gate):
+        • Độ giống formant ≥ 0.94  → Dùng bản khử nhiễu (Accept)
+        • Độ giống 0.86 – 0.94     → Trộn 50/50 giữa gốc & khử nhiễu (Blend)
+        • Độ giống < 0.86          → Bỏ qua khử nhiễu (Bypass) để bảo vệ chất giọng trầm/khàn
+   ▼ 5. Trích xuất đặc trưng kép:
+        • `speaker_encoder.onnx` (Kaldi 80-mel Povey) → vector 192 chiều (`speaker_emb`)
+        • `moss_audio_tokenizer_encode.onnx` (48 kHz) → chuỗi mã âm học 16 codebook (`ref_codes`)
+   ▼ 6. Tổng hợp & chọn lọc Best-of-4 `SECS` (Speaker Encoder Cosine Similarity) → giọng giống mẫu nhất!
+```
+
+### Chuẩn bị tệp giọng mẫu để đạt độ giống cao nhất
+| Yếu tố | Khuyến nghị tối ưu | Ghi chú kỹ thuật |
+| :--- | :--- | :--- |
+| **Độ dài đoạn mẫu (`--ref`)** | **3.5 – 5.0 giây** | Dưới 2.5s dễ thiếu ngữ điệu; trên 6–8s bị cắt ở ngưỡng 8s và tốn cửa sổ ngữ cảnh. |
+| **Chất lượng thu âm** | 1 người nói, ít vang phòng, nói tự nhiên | Nếu tệp mẫu đã thu bằng micro sạch trong phòng kín, có thể thử thêm `--no-denoise` để giữ nguyên 100% âm sắc gốc. |
+| **Định dạng đầu vào** | `.wav` (16/24/32-bit PCM hoặc Float32) | Hỗ trợ thêm `.mp3`, `.m4a`, `.ogg`, `.flac`, `.mp4` khi có `ffmpeg` trên `PATH` (hoặc `runtime/ffmpeg.exe` trên Windows). |
+| **Đọc chỉ số `SECS`** | `≥ 0.80`: rất giống · `0.70–0.79`: giống tốt · `< 0.65`: nên đổi đoạn mẫu sạch hơn | `vieneu clone` và header `X-SECS` của `/v1/audio/clone` tự động tính và hiển thị điểm này. |
+| **Tuỳ chỉnh lấy mẫu** | Mặc định: `--temp 0.8 --top-k 25 --top-p 0.95` | Giảm `--temp 0.65` để giọng ổn định, ít biến thiên; thêm `--no-ref-codes` nếu chỉ muốn giữ âm sắc `speaker_emb` mà không bám nhịp đọc của đoạn mẫu. |
+
+### A. Dùng Voice Cloning qua CLI (Dùng chung thư viện `voices/` với HTTP API)
+
+```bash
+# 1. Nhân bản và ĐĂNG KÝ vào thư viện giọng chung (`voices/giong_toi.json`) + đọc thử ngay:
+./vieneu clone --ref sample_4s.wav --id giong_toi --name "Giọng Của Tôi" \
+  -t "Xin chào, đây là giọng nói đã được nhân bản trực tiếp bằng Rust." \
+  -o cloned.wav
+
+# 2. Chỉ đăng ký lưu hồ sơ (không cần sinh audio ngay):
+./vieneu clone --ref sample_4s.mp3 --id giong_toi --name "Giọng Của Tôi"
+
+# 3. Tái sử dụng tức thì ở mọi lệnh `speak` / `stream` (không phải mã hoá lại giọng mẫu!):
+./vieneu speak  -v giong_toi -t "Đoạn văn mới dùng lại hồ sơ giọng đã lưu." -o out.wav
+./vieneu stream -v giong_toi -t "Streaming độ trễ thấp từ giọng nhân bản." -o stream.wav
+
+# 4. Hoặc xuất/đọc từ tệp `.json` ở đường dẫn tuỳ ý:
+./vieneu clone --ref sample_4s.wav --save-voice ./my_profile.json
+./vieneu speak --voice-file ./my_profile.json -t "Đọc từ tệp hồ sơ rời." -o out2.wav
+
+# 5. Quản lý giọng nhân bản đã lưu:
+./vieneu voices                     # Hiển thị cả 25 giọng dựng sẵn + danh sách voices/*.json
+./vieneu voices --delete giong_toi  # Xoá hồ sơ giọng nhân bản
+```
+
+### B. Dùng Voice Cloning qua HTTP API
+
+```bash
+# 1. Đăng ký giọng clone bằng multipart/form-data (hỗ trợ .wav/.mp3/.m4a)
+curl -X POST http://127.0.0.1:8080/v1/voices/clone \
+  -F "name=Giọng Của Tôi" \
+  -F "id=giong_toi" \
+  -F "audio=@sample_4s.wav"
+
+# 2. Xem chi tiết giọng vừa lưu (hoặc xem bất kỳ giọng preset nào như /v1/voices/hai_dang)
+curl http://127.0.0.1:8080/v1/voices/giong_toi
+
+# 3. Gọi đọc văn bản (batch hoặc streaming) bằng chính voice ID vừa đăng ký
+curl -X POST http://127.0.0.1:8080/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"voice":"giong_toi","input":"Đây là câu nói dùng giọng clone đã lưu.","response_format":"wav","stream":true}' \
+  --output cloned_stream.wav
+
+# 4. Nhân bản + đọc ngay trong 1 request duy nhất (không lưu hồ sơ, trả kèm header X-SECS)
+curl -D - -X POST http://127.0.0.1:8080/v1/audio/clone \
+  -F "input=Nhân bản nhanh trong một lệnh gọi duy nhất." \
+  -F "audio=@sample_4s.wav" \
+  --output oneshot_clone.wav
+
+# 5. Xoá hồ sơ giọng clone
+curl -X DELETE http://127.0.0.1:8080/v1/voices/giong_toi
+```
+
+### C. Dùng Voice Cloning trong code Rust (`vieneu-tts` crate)
+
+```rust
+use rand::{SeedableRng, rngs::StdRng};
+use std::path::Path;
+use vieneu_tts::{
+    ModelVariant, SynthParams, VOICE_SAMPLE_RATE, VieNeuEngine, VoiceProfile,
+    resolve_home, write_wav_pcm16_mono,
+};
+
+fn main() -> Result<(), String> {
+    let home = resolve_home(None);
+    // Dùng ModelVariant::Base (mặc định mở) hoặc ModelVariant::Enhanced (sau khi tải với HF_TOKEN)
+    let mut engine = VieNeuEngine::load_variant(&home, &ModelVariant::Base, 0, true)?;
+
+    // 1. Trích xuất & lưu hồ sơ giọng từ tệp mẫu 3.5-5s
+    let profile = engine.enroll_voice_profile(
+        Path::new("sample_4s.wav"),
+        "Giọng Của Tôi",
+        true, // Adaptive Denoise + tách BGM tự động
+        true, // Giữ 16-codebook MOSS prompt codes
+    )?;
+    profile.save_to_file(Path::new("my_voice.json"))?;
+
+    // 2. Nạp lại hồ sơ & tổng hợp giọng nói
+    let loaded = VoiceProfile::load_from_file(Path::new("my_voice.json"))?;
+    let mut rng = StdRng::seed_from_u64(42);
+    let wav = engine.infer_text(
+        "Xin chào, đây là giọng nói được nhân bản trực tiếp bằng thư viện Rust!",
+        &loaded.speaker_emb,
+        loaded.codes.as_deref(),
+        &SynthParams::default(),
+        true,
+        &mut rng,
+    )?;
+
+    // 3. Chấm điểm độ tương đồng SECS & lưu WAV 48 kHz
+    let secs = engine.measure_similarity_to_emb(&wav, VOICE_SAMPLE_RATE, &loaded.speaker_emb)?;
+    println!("SECS = {secs:.3}");
+    write_wav_pcm16_mono(Path::new("cloned.wav"), &wav, VOICE_SAMPLE_RATE)?;
+    Ok(())
+}
+```
+
+---
+
+## 6. Hướng dẫn sử dụng HTTP API Chuẩn OpenAI (`vieneu serve`)
+
+Khởi chạy server (mặc định dùng model gốc `base` tại `127.0.0.1:8080`, tự dùng GPU CUDA nếu có).
+Mặc định, cả `vieneu serve` và `vieneu worker` sẽ **tự động giải phóng model khỏi RAM/VRAM sau `20 giây` không có request** (đưa RAM tiến trình từ ~1.04–1.46 GB về mức tối thiểu) và **tự nạp lại mượt mà** khi có request mới (các lời gọi `GET /health` hoặc `GET /v1/voices` không đánh thức model). Người dùng có thể tuỳ chỉnh số giây qua `--idle-timeout <giây>` (hoặc biến môi trường `VIENEU_IDLE_TIMEOUT`), hoặc đặt `--idle-timeout 0` để giữ nóng model liên tục không tự unload:
+
+```bash
+# Mặc định: tự giải phóng model khỏi RAM/VRAM sau 20 giây nhàn rỗi
+./vieneu serve --host 127.0.0.1 --port 8080
+
+# Tuỳ chỉnh thời gian tự giải phóng RAM (ví dụ 120 giây; hoặc VIENEU_IDLE_TIMEOUT=120):
+./vieneu serve --host 127.0.0.1 --port 8080 --idle-timeout 120
+
+# Đặt 0 để TẮT tự động unload (giữ nóng model liên tục trong RAM/VRAM, độ trễ thấp nhất):
+./vieneu serve --host 127.0.0.1 --port 8080 --idle-timeout 0
+
+# Chạy với model Enhanced (sau khi đã tải bằng HF_TOKEN) và bật Bearer API Key:
+./vieneu serve --model enhanced --host 0.0.0.0 --port 8080 --api-key "sk-my-secret"
+
+# Tự động tải model gốc nếu thư mục models/ còn trống:
+./vieneu serve --auto-download
+```
+
+### Bảng Endpoints đầy đủ
+
+| Method & Route | Mô tả |
+| :--- | :--- |
+| `GET /health` | Trạng thái server, model, backend (`CUDA`/`CPU`), `model_loaded` (`true`/`false`), `idle_timeout_secs`, `sample_rate` (`48000`), số giọng preset & custom |
+| `GET /v1/models` | Danh sách model chuẩn OpenAI (`pnnbao-ump/VieNeu-TTS-v3-Turbo`, `blaze-voice-ai/vienue-v3-turbo-enhanced`, `tts-1`, `tts-1-hd`) |
+| `POST /v1/models/unload` | Giải phóng thủ công model khỏi RAM/VRAM ngay lập tức (tự nạp lại ở request tổng hợp tiếp theo) |
+| `GET /v1/voices` | Danh sách chi tiết 25 giọng dựng sẵn (`id`, `name`, `region`, `gender`, `style`, `featured`, `aliases`), bí danh OpenAI & giọng clone đã lưu |
+| `GET /v1/voices/{id}` | Tra cứu chi tiết 1 giọng theo tên, slug (`hai_dang`), bí danh hoặc ID giọng clone |
+| `POST /v1/voices/clone` | Đăng ký tệp giọng mẫu (`multipart/form-data` hoặc JSON `audio_base64`) → lưu vào `voices/<id>.json` |
+| `DELETE /v1/voices/{id}` | Xoá hồ sơ giọng clone đã lưu |
+| `POST /v1/audio/speech` | Tổng hợp giọng nói chuẩn OpenAI (`wav`, `pcm`, `mp3`/`opus`/`flac` nếu có FFmpeg; hỗ trợ `"stream": true`) |
+| `POST /v1/audio/clone` | Nhân bản giọng + đọc văn bản ngay trong 1 request (hỗ trợ cả batch trả `X-SECS` lẫn `"stream": true`) |
+| `POST /v1/g2p` | Chuẩn hoá văn bản, tách câu, phiên âm IPA và trả danh sách `token_ids` |
+
+### Dùng trực tiếp với OpenAI SDK (Python / Node.js)
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8080/v1", api_key="not-needed")
+with client.audio.speech.with_streaming_response.create(
+    model="tts-1-hd",
+    voice="hai_dang",  # chấp nhận "Hải Đăng", "hai_dang", "alloy", hoặc ID giọng clone "giong_toi"
+    input="Xin chào, đây là giọng tiếng Việt gọi qua OpenAI SDK!",
+    response_format="wav",
+) as resp:
+    resp.stream_to_file("hello.wav")
+```
+
+---
+
+## 7. Tóm tắt Lệnh CLI & Cấu trúc Workspace
+
+```bash
+./vieneu info                                         # Kiểm tra tăng tốc Candle (CPU/CUDA/Metal/Accelerate), ORT & model
+./vieneu download [--model base|q8|nano|enhanced|all] [--backend auto|candle|onnx] [--with-clone] [--hf-repo owner/repo] [--hf-token hf_xxx]
+./vieneu voices [--model base|nano] [--region Bắc|Trung|Nam] [--gender nam|nu] [--style tu_nhien|tin_tuc|doc_truyen] [--json] [--delete <id>]
+./vieneu g2p "Giá SP500 là 4.200,5 điểm. [cười]"      # Kiểm tra chuẩn hoá + IPA + tokens
+./vieneu speak  [--backend auto|candle|onnx] [--model base|q8|nano|enhanced] -v hai_dang -t "Xin chào!" -o out.wav
+./vieneu stream [--backend auto|candle|onnx] [--model base|q8|nano] -v hai_dang -t "Xin chào!" -o s.wav
+./vieneu clone  --ref sample.wav --id my_voice -t "Thử giọng." -o clone.wav
+./vieneu serve  [--backend auto|candle|onnx] [--model base|q8|nano|enhanced] --host 127.0.0.1 --port 8080 [--idle-timeout 20|0|<giây>]
+./vieneu worker [--backend auto|candle|onnx] [--model base|q8|nano] [--idle-timeout 20|0|<giây>]
+```
+
+```text
+VieNeu-TTS-Rust/
+├── .github/workflows/
+│   ├── ci.yml                     # CI đa nền tảng (Windows / Linux / macOS ARM64 & Intel)
+│   ├── release.yml                # Tự đóng gói 5 bản phát hành (Win / Linux x86_64 & ARM64 / macOS ARM64 & Intel) khi gắn tag v*
+│   └── docker.yml                 # Tự build & đẩy Docker image đa kiến trúc (CPU amd64/arm64 & CUDA 12) lên GHCR
+├── assets/
+│   └── voices_v3_turbo.json       # 25 giọng đọc tiếng Việt 3 miền dựng sẵn (Apache-2.0)
+├── crates/
+│   ├── sea-g2p/                   # Chuẩn hoá văn bản & G2P tiếng Việt thuần Rust
+│   ├── vieneu-tts/                # Thư viện suy luận, Voice Cloning & trình tải HuggingFace/ORT
+│   └── vieneu-cli/                # Binary CLI (`vieneu`) + HTTP API Server (`vieneu serve`)
+├── docs/
+│   └── images/                    # Ảnh bìa Hero 4K & bảng so sánh hiệu năng 4K
+├── examples/
+│   └── compare/                   # 4 mẫu WAV 48 kHz đối chiếu trực tiếp Rust ONNX vs Python PyTorch
+├── Dockerfile                     # Multi-stage Docker image (amd64 & arm64, hỗ trợ CPU & NVIDIA CUDA 12/13)
+├── docker-compose.yml             # Khởi chạy nhanh 1 lệnh cho CPU & GPU NVIDIA (--profile gpu)
+├── Cargo.toml
+├── LICENSE                        # Apache License 2.0
+└── README.md
+```
+
+---
+
+## 8. Ghi công & Giấy phép
+
+- Dự án phát hành theo giấy phép **Apache License 2.0** (xem [LICENSE](LICENSE)).
+- Trọng số mô hình & thành phần nguồn mở thượng nguồn:
+  - [`pnnbao97/VieNeu-TTS`](https://github.com/pnnbao97/VieNeu-TTS), [`pnnbao-ump/VieNeu-TTS-v3-Turbo`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo) & [`pnnbao-ump/VieNeu-TTS-v3-Nano`](https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Nano) (Apache-2.0)
+  - [`blaze-voice-ai/vienue-v3-turbo-enhanced`](https://huggingface.co/blaze-voice-ai/vienue-v3-turbo-enhanced) (Gated Repo — Cần Accept & `HF_TOKEN`)
+  - [`pnnbao97/sea-g2p`](https://github.com/pnnbao97/sea-g2p) (Apache-2.0)
+  - [`OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano`](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano) & [`MOSS-Audio-Tokenizer-Nano-ONNX`](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX)
+  - [`huggingface/candle`](https://github.com/huggingface/candle) & [`microsoft/onnxruntime`](https://github.com/microsoft/onnxruntime)

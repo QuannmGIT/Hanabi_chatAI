@@ -103,6 +103,76 @@ fn main() {
         return;
     }
 
+    // CLI quick test: `sparkle-desktop.exe --vieneu-test [câu thử giọng...]`
+    // Verifies cold start, streaming TTFA, sample rate and writes a WAV into samples/.
+    if args.iter().any(|a| a == "--vieneu-test") {
+        let root = config::resolve_app_root();
+        let cfg = config::load_or_init_config(&root);
+        let provider = voice::vieneu_rust::VieNeuRustTTSProvider::new(root.clone());
+        let custom_text: String = args
+            .iter()
+            .skip_while(|a| a.as_str() != "--vieneu-test")
+            .skip(1)
+            .filter(|a| !a.starts_with("--"))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let text = if custom_text.trim().is_empty() {
+            "Xin chào, mình là Sparkle. Giọng VieNeu-Rust đã sẵn sàng!".to_string()
+        } else {
+            custom_text
+        };
+        let started = std::time::Instant::now();
+        match provider.prepare(&cfg) {
+            Ok(prep) => {
+                let cold_start_ms = started.elapsed().as_millis() as u64;
+                let syn_start = std::time::Instant::now();
+                match provider.synthesize_batch_prepared(&prep, &text, &cfg) {
+                    Ok(batch) => {
+                        let total_ms = syn_start.elapsed().as_millis() as u64;
+                        let duration_ms = if batch.sample_rate > 0 {
+                            (batch.samples as u64) * 1000 / batch.sample_rate as u64
+                        } else {
+                            0
+                        };
+                        let out_dir = root.join("samples");
+                        let _ = std::fs::create_dir_all(&out_dir);
+                        let out_path = out_dir.join("vieneu_rust_test.wav");
+                        let _ = std::fs::write(&out_path, &batch.wav);
+                        let report = serde_json::json!({
+                            "ok": true,
+                            "voice": batch.voice,
+                            "backend": batch.backend,
+                            "sample_rate": batch.sample_rate,
+                            "samples": batch.samples,
+                            "duration_ms": duration_ms,
+                            "cold_start_ms": cold_start_ms,
+                            "ttfa_ms": batch.ttfa_ms,
+                            "total_ms": total_ms,
+                            "used_streaming": batch.used_streaming,
+                            "clone_fallback": prep.clone_fallback,
+                            "wav_path": out_path.display().to_string()
+                        });
+                        println!("{report}");
+                        eprintln!("[VieNeu-Test] {report}");
+                    }
+                    Err(e) => {
+                        eprintln!("[VieNeu-Test] LỖI tổng hợp: {e}");
+                        provider.shutdown();
+                        std::process::exit(1);
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("[VieNeu-Test] LỖI chuẩn bị server: {e}");
+                provider.shutdown();
+                std::process::exit(1);
+            }
+        }
+        provider.shutdown();
+        return;
+    }
+
     let mutex_name = format!("Local\\SparkleRustStandalone_{port}");
     let _instance_guard = match win32::SingleInstanceGuard::acquire(&mutex_name) {
         Some(g) => g,
@@ -159,7 +229,8 @@ fn main() {
         db,
         ort_env: OnceLock::new(),
         voice: tts_rvc::SparkleVoiceEngine::new(app_root.clone()),
-        vieneu: Mutex::new(None),
+        vieneu: Arc::new(voice::vieneu_rust::VieNeuRustTTSProvider::new(app_root.clone())),
+        sparkle_rvc: Arc::new(voice::sparkle_rvc::SparkleRvcSidecar::new(app_root.clone())),
         asr: Mutex::new(None),
         ai_active_ops: AtomicUsize::new(0),
         last_ai_activity_ms: AtomicU64::new(0),
@@ -534,12 +605,15 @@ fn main() {
                 }
                 UserEvent::QuitAll => {
                     shutdown_flag.store(true, Ordering::Relaxed);
+                    // Graceful sidecar shutdown: no orphan `vieneu.exe` left behind.
+                    state.shutdown_vieneu();
                     *control_flow = ControlFlow::Exit;
                 }
             },
             Event::WindowEvent { event: win_ev, .. } => match win_ev {
                 WindowEvent::CloseRequested => {
                     shutdown_flag.store(true, Ordering::Relaxed);
+                    state.shutdown_vieneu();
                     *control_flow = ControlFlow::Exit;
                 }
                 WindowEvent::Focused(_) => {

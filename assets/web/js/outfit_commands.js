@@ -247,19 +247,19 @@
       L('Ừm... mình vẫn đang mặc bộ này mà, cậu không thấy sao?', 'shy')
     ],
     noop_on: [
-      L('Mình đang mặc {label} rồi mà~ Cậu muốn mình mặc thêm gì nữa không?', 'happy'),
-      L('Yên tâm, {label} đang trên người mình rồi đó nha~', 'wink'),
-      L('Ơ... {label} thì mình đang mặc rồi mà, cậu quên rồi hả?', 'shy')
+      L('Mình đang mặc món đó rồi mà~ Cậu muốn mình mặc thêm gì nữa không?', 'happy'),
+      L('Yên tâm, món đó đang trên người mình rồi đó nha~', 'wink'),
+      L('Ơ... món đó thì mình đang mặc rồi mà, cậu quên rồi hả?', 'shy')
     ],
     noop_off: [
-      L('Mình đã cởi {label} ra rồi mà... cậu còn muốn gì nữa đây?', 'shy'),
-      L('Mình đang không mặc {label} rồi đó nha... cậu định trêu mình nữa hả?', 'smug'),
+      L('Mình đã cởi món đó ra rồi mà... cậu còn muốn gì nữa đây?', 'shy'),
+      L('Mình đang không mặc món đó rồi đó nha... cậu định trêu mình nữa hả?', 'smug'),
       L('Cái đó mình bỏ ra từ nãy rồi mà~ cậu nhìn lại đi!', 'wink')
     ],
     unavailable: [
-      L('Bộ này không có {label} đâu cậu... đổi sang bộ khác thử xem?', 'surprised'),
-      L('Ơ... bộ mình đang mặc làm gì có {label} đâu, cậu nhớ nhầm rồi~', 'shy'),
-      L('Cái {label} đó chỉ có ở bộ khác thôi à... cậu chọn bộ phù hợp rồi mình chiều nha~', 'happy')
+      L('Bộ này không có món đó đâu cậu... đổi sang bộ khác thử xem?', 'surprised'),
+      L('Ơ... bộ mình đang mặc làm gì có món đó đâu, cậu nhớ nhầm rồi~', 'shy'),
+      L('Món đó chỉ có ở bộ khác thôi à... cậu chọn bộ phù hợp rồi mình chiều nha~', 'happy')
     ],
     locked_nude: [
       L('Bộ Nude vẫn đang khóa mất rồi... cậu nhập mật mã trong bảng Trang phục để mở khóa cho mình trước nha...', 'shy'),
@@ -279,36 +279,36 @@
       L('Ừm... mặc lại hết rồi đó, cậu khỏi lo mình bị lạnh nha~', 'wink')
     ],
     on_multi: [
-      L('Mặc lại {labels} vào rồi nè... che chắn đàng hoàng rồi đó~', 'happy'),
-      L('Xong rồi, {labels} lên lại người rồi nha... cậu thấy ổn chưa?', 'wink'),
-      L('Ừm... {labels} vào lại rồi... đỡ ngại hẳn đi á~', 'shy')
+      L('Mặc lại mấy món đó vào rồi nè... che chắn đàng hoàng rồi đó~', 'happy'),
+      L('Xong rồi, mấy món đó lên lại người rồi nha... cậu thấy ổn chưa?', 'wink'),
+      L('Ừm... mấy món đó vào lại rồi... đỡ ngại hẳn đi á~', 'shy')
     ],
     off_multi: [
-      L('Cởi {labels} ra rồi đó... cậu đừng nhìn chằm chằm vậy mà...', 'shy'),
-      L('Xong rồi... {labels} đã rời khỏi người mình rồi... hơi lạnh mà cũng hơi ngại nữa...', 'shy'),
-      L('Hừ... cởi {labels} ra rồi đó... cậu hài lòng chưa hay còn muốn cởi thêm gì nữa?', 'smug')
+      L('Cởi mấy món đó ra rồi đó... cậu đừng nhìn chằm chằm vậy mà...', 'shy'),
+      L('Xong rồi... mấy món đó đã rời khỏi người mình rồi... hơi lạnh mà cũng hơi ngại nữa...', 'shy'),
+      L('Hừ... cởi mấy món đó ra rồi đó... cậu hài lòng chưa hay còn muốn cởi thêm gì nữa?', 'smug')
     ],
     mixed: [
-      L('Xong rồi nè... {labels} đã thay đổi theo ý cậu rồi đó~', 'happy'),
-      L('Ừm, mình chỉnh lại {labels} rồi nha... cậu ngắm thử xem có ổn không?', 'shy')
+      L('Xong rồi nè... mấy món đó đã thay đổi theo ý cậu rồi đó~', 'happy'),
+      L('Ừm, mình chỉnh lại mấy món đó rồi nha... cậu ngắm thử xem có ổn không?', 'shy')
     ],
     piece_on: [
-      L('Mặc lại {label} vào rồi nè... ổn rồi đó~', 'happy'),
-      L('Xong rồi, {label} lên lại người rồi nha... cậu thấy ổn chưa?', 'shy')
+      L('Mặc lại món đó vào rồi nè... ổn rồi đó~', 'happy'),
+      L('Xong rồi, món đó lên lại người rồi nha... cậu thấy ổn chưa?', 'shy')
     ],
     keep_only: [
-      L('Cởi hết ra rồi... mình chỉ giữ lại mỗi {labels} thôi đó... cậu đừng nhìn lâu quá nha...', 'shy'),
-      L('Xong rồi... trên người còn đúng {labels} thôi... hơi lạnh mà cũng hơi ngại nữa...', 'shy'),
-      L('Hừ... chỉ giữ lại {labels} theo ý cậu thôi đó... cậu hài lòng chưa?', 'smug')
+      L('Cởi hết ra rồi... mình chỉ giữ lại đúng một món thôi đó... cậu đừng nhìn lâu quá nha...', 'shy'),
+      L('Xong rồi... trên người còn đúng một món thôi... hơi lạnh mà cũng hơi ngại nữa...', 'shy'),
+      L('Hừ... chỉ giữ lại đúng một món theo ý cậu thôi đó... cậu hài lòng chưa?', 'smug')
     ],
     noop_keep_only: [
-      L('Mình đang chỉ mặc mỗi {labels} thôi mà... cậu còn muốn gì nữa đây?', 'shy'),
-      L('Trên người mình vốn đã chỉ còn {labels} rồi đó... cậu nhìn lại đi!', 'smug')
+      L('Mình đang chỉ mặc mỗi một món thôi mà... cậu còn muốn gì nữa đây?', 'shy'),
+      L('Trên người mình vốn đã chỉ còn đúng một món rồi đó... cậu nhìn lại đi!', 'smug')
     ],
     on_except: [
-      L('Mặc đủ hết đồ rồi nè, chỉ bỏ {labels} ra thôi nha~', 'happy'),
-      L('Xong rồi... mình mặc lại đầy đủ hết, ngoại trừ {labels} đó~', 'shy'),
-      L('Ừm, mặc hết đồ rồi, bỏ {labels} ra theo ý cậu nha~', 'wink')
+      L('Mặc đủ hết đồ rồi nè, chỉ bỏ mấy món đó ra thôi nha~', 'happy'),
+      L('Xong rồi... mình mặc lại đầy đủ hết, chỉ bỏ mấy món đó ra thôi~', 'shy'),
+      L('Ừm, mặc hết đồ rồi, bỏ mấy món đó ra theo ý cậu nha~', 'wink')
     ],
     extras_noop: [
       L('Đồ chơi với ấn ký đang tắt hết rồi mà... cậu muốn bật món gì không?', 'happy'),

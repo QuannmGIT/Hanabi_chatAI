@@ -1,0 +1,238 @@
+{
+  "pack_name": "Sparxie_FoolsRoulette_Pack",
+  "props": {
+    "tray": {
+      "glb": "Roulette_Tray.glb",
+      "pmx": "Roulette_Tray.pmx",
+      "radius_mmd": 2.15,
+      "deck_y_local": 0.273
+    },
+    "glass_fire": {
+      "glb": "ShotGlass_Fire.glb",
+      "pmx": "ShotGlass_Fire.pmx",
+      "role": "Rượu Lửa Đỏ (Đạn Thật)"
+    },
+    "glass_peach": {
+      "glb": "ShotGlass_Peach.glb",
+      "pmx": "ShotGlass_Peach.pmx",
+      "role": "Trà Đào Ngọt (Đạn Giả)"
+    },
+    "glass_mystery": {
+      "glb": "ShotGlass_Mystery.glb",
+      "pmx": "ShotGlass_Mystery.pmx",
+      "role": "Ly Bí Mật (Chưa lộ)"
+    }
+  },
+  "tray_world_placement": {
+    "mmd_world_pos": [
+      0.0,
+      9.65,
+      -4.65
+    ],
+    "threejs_world_pos": [
+      0.0,
+      9.65,
+      4.65
+    ],
+    "recommended_scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "rotation_step_rad": 1.047198,
+    "slot_positions_threejs": [
+      {
+        "slot": 0,
+        "angle_deg": 0,
+        "local_pos": [
+          0.0,
+          0.273,
+          1.32
+        ]
+      },
+      {
+        "slot": 1,
+        "angle_deg": 60,
+        "local_pos": [
+          1.1432,
+          0.273,
+          0.66
+        ]
+      },
+      {
+        "slot": 2,
+        "angle_deg": 120,
+        "local_pos": [
+          1.1432,
+          0.273,
+          -0.66
+        ]
+      },
+      {
+        "slot": 3,
+        "angle_deg": 180,
+        "local_pos": [
+          0.0,
+          0.273,
+          -1.32
+        ]
+      },
+      {
+        "slot": 4,
+        "angle_deg": 240,
+        "local_pos": [
+          -1.1432,
+          0.273,
+          -0.66
+        ]
+      },
+      {
+        "slot": 5,
+        "angle_deg": 300,
+        "local_pos": [
+          -1.1432,
+          0.273,
+          0.66
+        ]
+      }
+    ],
+    "slot_positions_mmd": [
+      {
+        "slot": 0,
+        "angle_deg": 0,
+        "local_pos": [
+          0.0,
+          0.273,
+          -1.32
+        ]
+      },
+      {
+        "slot": 1,
+        "angle_deg": 60,
+        "local_pos": [
+          1.1432,
+          0.273,
+          -0.66
+        ]
+      },
+      {
+        "slot": 2,
+        "angle_deg": 120,
+        "local_pos": [
+          1.1432,
+          0.273,
+          0.66
+        ]
+      },
+      {
+        "slot": 3,
+        "angle_deg": 180,
+        "local_pos": [
+          0.0,
+          0.273,
+          1.32
+        ]
+      },
+      {
+        "slot": 4,
+        "angle_deg": 240,
+        "local_pos": [
+          -1.1432,
+          0.273,
+          0.66
+        ]
+      },
+      {
+        "slot": 5,
+        "angle_deg": 300,
+        "local_pos": [
+          -1.1432,
+          0.273,
+          -0.66
+        ]
+      }
+    ]
+  },
+  "hand_glass_attachment": {
+    "parent_bone_jp": "右手首",
+    "parent_bone_en": "wrist_R",
+    "mmd_pmx_local_pos": [
+      -0.0878,
+      -0.7148,
+      0.3347
+    ],
+    "mmd_pmx_local_quat": [
+      -0.27458,
+      0.71877,
+      -0.59472,
+      0.23299
+    ],
+    "threejs_glb_local_pos": [
+      -0.0878,
+      -0.7148,
+      -0.3347
+    ],
+    "threejs_glb_local_quat": [
+      0.27458,
+      -0.71877,
+      -0.59472,
+      0.23299
+    ],
+    "recommended_scale": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "animations": {
+    "roulette_spin_table.vmd": {
+      "frames": 75,
+      "duration_s": 2.5,
+      "loop": false,
+      "spin_trigger_s": 0.65,
+      "spin_peak_s": 0.85,
+      "recommended_expressions": [
+        "Exp_03_Smug",
+        "Exp_05_WinkTease"
+      ]
+    },
+    "roulette_drink_safe.vmd": {
+      "frames": 90,
+      "duration_s": 3.0,
+      "loop": false,
+      "grab_glass_s": 0.47,
+      "sip_start_s": 1.15,
+      "sip_end_s": 1.65,
+      "release_glass_s": 2.47,
+      "recommended_expressions": [
+        "Exp_01_Happy",
+        "Exp_05_WinkTease"
+      ]
+    },
+    "roulette_drink_hit.vmd": {
+      "frames": 105,
+      "duration_s": 3.5,
+      "loop": false,
+      "grab_glass_s": 0.47,
+      "sip_start_s": 1.1,
+      "shock_recoil_s": 1.5,
+      "release_glass_s": 1.53,
+      "recommended_expressions": [
+        "Exp_09_Surprised",
+        "Exp_08_ShyBlush",
+        "Exp_14_Pout"
+      ]
+    },
+    "roulette_tipsy_idle.vmd": {
+      "frames": 120,
+      "duration_s": 4.0,
+      "loop": true,
+      "seamless_loop": true,
+      "recommended_expressions": [
+        "Exp_08_ShyBlush",
+        "Exp_04_WinkL",
+        "Exp_16_KissPucker"
+      ]
+    }
+  }
+}

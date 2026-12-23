@@ -2470,6 +2470,7 @@ dependencies = [
 name = "sparkle-desktop"
 version = "1.0.0"
 dependencies = [
+ "base64",
  "global-hotkey",
  "half",
  "image",

@@ -490,6 +490,10 @@
     if (document.hidden) return 'hidden';
     if (isAnyModalOpen()) return 'modal';
     if (isOutfitPanelOpen()) return 'outfit-panel';
+    // Đang có đề nghị / kèo cược lớn / VMD ăn mừng: không chen ngang câu thoại / động tác.
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.isBlockingAutoChat === 'function' && window.sparkleWager.isBlockingAutoChat()) return 'wager';
+    } catch (_) {}
     // Đang có ván Kéo – Búa – Bao dở: không chen ngang câu thoại / động tác.
     try {
       if (window.sparkleRPS && typeof window.sparkleRPS.isBlockingAutoChat === 'function' && window.sparkleRPS.isBlockingAutoChat()) return 'rps-round';
@@ -497,6 +501,10 @@
     // Đang có ván Đoán Tay dở: không chen ngang câu thoại / động tác.
     try {
       if (window.sparkleGuessHand && typeof window.sparkleGuessHand.isBlockingAutoChat === 'function' && window.sparkleGuessHand.isBlockingAutoChat()) return 'guess-round';
+    } catch (_) {}
+    // Đang có ván Ly Rượu Của Kẻ Ngốc dở: không chen ngang câu thoại / động tác.
+    try {
+      if (window.sparkleFools && typeof window.sparkleFools.isBlockingAutoChat === 'function' && window.sparkleFools.isBlockingAutoChat()) return 'fools-match';
     } catch (_) {}
     if (isChatSending()) return 'chat-busy';
     if (isUserTyping()) return 'typing';

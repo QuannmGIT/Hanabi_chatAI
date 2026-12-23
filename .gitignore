@@ -215,3 +215,31 @@ env/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# ==============================================================================
+# 6. Large AI Model Weights, Voice Packs & Runtime Binaries (>50–100 MB)
+#    (Tách sang GitHub Releases / Hugging Face để không vượt giới hạn GitHub)
+# ==============================================================================
+# Sparkle RVC Rust Pack models & archives (~970 MB)
+/assets/voice/Sparkle_RVC_Rust_Pack/sparkle-rvc-rust/models/
+/assets/voice/Sparkle_RVC_Rust_Pack.zip
+/assets/voice/sparkle_test_*.wav
+
+# Prebuilt voice cache WAVs (~290 MB; vẫn giữ catalog.json & manifest.json)
+/assets/voice/sparkle_prebuilt/**/*.wav
+
+# VieNeu external CLI binary, runtime DLLs & model weights (~609 MB; vẫn giữ config/voices JSON)
+/tools/vieneu/vieneu.exe
+/tools/vieneu/runtime/
+/tools/vieneu/models/**/*.onnx
+/tools/vieneu/models/**/*.gguf
+/tools/vieneu/models/**/*.bin
+/tools/vieneu/models/**/*.npz
+
+# Chặn chung các định dạng weight AI rất nặng nếu phát sinh thêm
+*.gguf
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+

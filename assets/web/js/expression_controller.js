@@ -601,7 +601,8 @@
     if (r.idleAfterSeq) {
       var seq = r.idleAfterSeq;
       r.idleAfterSeq = 0;
-      if (seq === r.seq && r.panelOpen && !r.roundActive && this.isFaceRigReady()) {
+      if (seq === r.seq && r.panelOpen && !r.roundActive && this.isFaceRigReady() &&
+          !isWagerOwnedSource(this.source)) {
         this._rpsApply('idle', 'default', { fadeMs: 420, source: 'rps' });
       }
     }
@@ -1338,6 +1339,13 @@
     return INNER_GARMENT_RE.test(s);
   }
 
+  // Wager/celebration expressions are owned by window.sparkleWager; RPS/guess
+  // idle blending must not overwrite them until the wager engine resets.
+  function isWagerOwnedSource(src) {
+    // 'wager-end' là source trung tính sau khi engine reset → KHÔNG coi là đang sở hữu.
+    return /^(wager:|celebrate:)/.test(String(src || ''));
+  }
+
   ExpressionController.prototype._rpsApply = function (key, variant, opts) {
     if (!this.isFaceRigReady()) return null;
     return this.playMapping(key, variant, opts);
@@ -1386,6 +1394,7 @@
       var speaking = false;
       try { speaking = !!(self.speechEventActive || (window.sparkleApp && typeof window.sparkleApp.isSpeaking === 'function' && window.sparkleApp.isSpeaking())); } catch (_) {}
       if (speaking) { r.idleAfterSeq = seq; return; }
+      if (isWagerOwnedSource(self.source)) return;
       self._rpsApply('idle', 'default', { fadeMs: 420, source: 'rps' });
     }, Math.max(0, delayMs || 0));
   };
@@ -1400,7 +1409,9 @@
       r.panelOpen = open;
       self._cancelRpsIdle();
       if (open) {
-        if (!r.roundActive) self._rpsApply('idle', 'default', { fadeMs: 320, source: 'rps' });
+        if (!r.roundActive && !isWagerOwnedSource(self.source)) {
+          self._rpsApply('idle', 'default', { fadeMs: 320, source: 'rps' });
+        }
       } else {
         r.roundActive = false;
         if (self.activeId && /^rps/.test(self.source || '')) {
@@ -1455,6 +1466,7 @@
       r.idleTimer = 0;
       if (seq !== r.seq || !r.panelOpen || r.roundActive) return;
       if (!self.isFaceRigReady()) return;
+      if (isWagerOwnedSource(self.source)) return;
       self._rpsApply('idle', 'idle_long', { fadeMs: 650, source: 'rps:idle-long' });
     }, LONG_IDLE_MS);
   };

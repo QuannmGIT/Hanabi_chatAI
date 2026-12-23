@@ -1,4 +1,4 @@
-use crate::data::config::{data_dir, AppConfig};
+use crate::data::config::{data_dir, normalize_voice_id, AppConfig, NEW_TTS_ENGINE};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
@@ -55,8 +55,8 @@ impl Default for Character {
             reaction_lines: Vec::new(),
             tags: Vec::new(),
             model_url: DEFAULT_MODEL_URL.to_string(),
-            voice_engine: "vieneu_maianh_rvc".to_string(),
-            vieneu_voice: "Mai Anh".to_string(),
+            voice_engine: NEW_TTS_ENGINE.to_string(),
+            vieneu_voice: "sparkle".to_string(),
             accent: DEFAULT_ACCENT.to_string(),
             cover: String::new(),
             created_at: 0,
@@ -93,8 +93,8 @@ impl Default for CharacterInput {
             reaction_lines: Vec::new(),
             tags: Vec::new(),
             model_url: DEFAULT_MODEL_URL.to_string(),
-            voice_engine: "vieneu_maianh_rvc".to_string(),
-            vieneu_voice: "Mai Anh".to_string(),
+            voice_engine: NEW_TTS_ENGINE.to_string(),
+            vieneu_voice: "sparkle".to_string(),
             accent: DEFAULT_ACCENT.to_string(),
             cover: String::new(),
         }
@@ -126,7 +126,7 @@ fn store_path() -> std::path::PathBuf {
 }
 
 fn is_valid_voice_engine(v: &str) -> bool {
-    matches!(v, "vieneu_maianh" | "vieneu_maianh_rvc" | "piper_rvc")
+    v == NEW_TTS_ENGINE
 }
 
 fn is_valid_model_url(url: &str) -> bool {
@@ -237,16 +237,17 @@ fn build_character(input: &CharacterInput, existing: Option<&Character>) -> Resu
         existing
             .map(|c| c.voice_engine.clone())
             .filter(|v| is_valid_voice_engine(v))
-            .unwrap_or_else(|| "vieneu_maianh_rvc".to_string())
+            .unwrap_or_else(|| NEW_TTS_ENGINE.to_string())
     };
     let vieneu_voice = {
         let v = input.vieneu_voice.trim();
         if !v.is_empty() && !v.starts_with("Sparkle") && v.chars().count() <= 40 {
-            v.to_string()
+            normalize_voice_id(v, "sparkle")
         } else {
             existing
                 .map(|c| c.vieneu_voice.clone())
-                .unwrap_or_else(|| "Mai Anh".to_string())
+                .map(|v| normalize_voice_id(&v, "sparkle"))
+                .unwrap_or_else(|| "sparkle".to_string())
         }
     };
     let now = now_secs();
@@ -292,13 +293,9 @@ fn seeded_sparkle(cfg: &AppConfig) -> Character {
     let voice_engine = if is_valid_voice_engine(cfg.voice_engine.trim()) {
         cfg.voice_engine.clone()
     } else {
-        "vieneu_maianh_rvc".to_string()
+        NEW_TTS_ENGINE.to_string()
     };
-    let vieneu_voice = if cfg.vieneu_voice.trim().is_empty() {
-        "Mai Anh".to_string()
-    } else {
-        cfg.vieneu_voice.clone()
-    };
+    let vieneu_voice = normalize_voice_id(&cfg.vieneu_voice, "sparkle");
     Character {
         id: "sparkle".to_string(),
         name,
@@ -360,7 +357,12 @@ impl CharacterStore {
                 dirty = true;
             }
             if !is_valid_voice_engine(&ch.voice_engine) {
-                ch.voice_engine = "vieneu_maianh_rvc".to_string();
+                ch.voice_engine = NEW_TTS_ENGINE.to_string();
+                dirty = true;
+            }
+            let normalized_voice = normalize_voice_id(&ch.vieneu_voice, "sparkle");
+            if normalized_voice != ch.vieneu_voice {
+                ch.vieneu_voice = normalized_voice;
                 dirty = true;
             }
             if ch.accent.len() != 7 || !ch.accent.starts_with('#') {
@@ -518,7 +520,8 @@ pub fn apply_character_to_config(cfg: &mut AppConfig, ch: &Character) {
         cfg.voice_engine = ch.voice_engine.clone();
     }
     if !ch.vieneu_voice.trim().is_empty() && !ch.vieneu_voice.starts_with("Sparkle") {
-        cfg.vieneu_voice = ch.vieneu_voice.clone();
+        cfg.vieneu_voice = normalize_voice_id(&ch.vieneu_voice, "sparkle");
+        cfg.vieneu_rust_voice = cfg.vieneu_voice.clone();
     }
 }
 

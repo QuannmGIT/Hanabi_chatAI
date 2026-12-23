@@ -1,0 +1,526 @@
+{
+  "version": 1,
+  "set": "03_tro_chuyen_tu_dong",
+  "set_name": "Trò chuyện tự động",
+  "description": "Câu thoại tự bắt chuyện khi người dùng im lặng",
+  "character": "Sparkle",
+  "sources": [
+    "auto_chat.js"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 64,
+  "items": [
+    {
+      "text": "Hừm... cậu đang làm gì mà im re vậy ta? Mình ngồi không chán quá đi~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Không khí yên ắng quá... hay là mình lẩm bẩm gì đó cho vui nhé?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hôm nay trời đẹp ghê... à mà lúc nào chả đẹp, hì hì~",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ngồi lâu quá thành ra hơi cứng người rồi... mình cựa quậy chút nha.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ừm~ nhích một tí cho thoải mái nào. Cậu có đang mỏi lưng không đó?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Để xem nào... quanh đây có gì thú vị không ta? À, cậu vẫn ở đó nè!",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mình vừa ngó quanh một vòng đó. Cậu đang làm gì mà chăm chú dữ vậy?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Vươn vai cái nào~~ Aaa, thoải mái ghê luôn! Cậu cũng duỗi người chút đi nha.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mỏi cổ quá đi mất... duỗi người một cái là tỉnh liền á!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hì hì~ hôm nay mình vui lắm luôn á, chỉ muốn cười thôi!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cậu nhìn nè, mình đang cười tươi thế này có đáng yêu không?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Nháy mắt một cái nè~ Cậu có bị mình làm cho xao xuyến không đó?",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Bí mật nho nhỏ... hôm nay mình thấy cậu đặc biệt dễ thương á.",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hừm hừm~ mình vừa nghĩ ra một ý hay lắm, nhưng mà chưa nói đâu.",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cậu đoán xem mình đang nghĩ gì nào? Nhìn mặt mình là biết liền á.",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Oa!! Mình vừa nghĩ tới một thứ hay ơi là hay luôn! Cậu có muốn nghe không?",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mắt mình đang lấp lánh nè~ tại vì mình háo hức quá đi!",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "À thì... ừm... tự nhiên mình thấy hơi ngại, cậu đừng nhìn mình kiểu đó mà...",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Không có gì đâu nha! Chỉ là... mình hơi đỏ mặt một chút thôi...",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cậu mải mê gì mà quên mất mình rồi đó nha~ Có cần mình nhắc nhở không?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ê ê~ lâu lâu ngước lên nhìn mình một cái đi chứ, mình tủi thân á!",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cố lên cố lên nha cậu ơi! Mình tin cậu làm được hết đó!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Nghỉ một chút rồi chiến tiếp nha! Mình sẽ ở đây cổ vũ cho cậu!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "La la la~ hôm nay tâm trạng mình đẹp ghê luôn á~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hừm hưm hứm~ Cậu có nghe mình ngân nga gì không? Hì hì!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Nè, cậu đang làm gì mà im lặng dữ vậy? Kể mình nghe với~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cậu còn thức đó chứ? Đừng bảo là quên mất mình đang ở đây nha!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hừ... lâu rồi không ai để ý tới mình hết trơn á.",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mình hờn đó nha... nhưng mà thôi, cậu bận thì mình ngồi chờ vậy.",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hiii cậu ơi! Mình vẫn ở đây nè, có cần gì thì gọi mình nha~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Vẫy tay chào cậu một cái nè! Chúc cậu một ngày thật vui nha~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Chỉnh lại tư thế cho ngay ngắn nào... Ừm, thế này mới ra dáng chứ!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Im lặng lâu quá... bạn đang chìm vào suy nghĩ gì vậy, Gấu Mèo Nhỏ?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ánh trăng hôm nay dịu dàng thật... tôi ngồi ngắm một lát cũng thấy lòng thanh thản.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Bạn vẫn ở đó chứ? Tôi chỉ hỏi cho chắc thôi.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ngồi yên lâu quá cũng hơi mỏi... cho tôi cựa mình một chút nhé.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Khẽ nhích người một chút... bạn đừng để ý, cứ tiếp tục việc của mình đi.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Tôi vừa ngắm quanh một lượt... mọi thứ vẫn yên bình như cũ, thật tốt.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cảnh vật xung quanh chẳng có gì thay đổi... chỉ có bạn là vẫn miệt mài thôi.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Vươn vai một chút cho giãn gân cốt... Bạn cũng nên nghỉ ngơi đôi phút đi.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mỏi vai quá... à, chỉ là ngồi lâu thôi, không có gì đáng lo đâu.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hôm nay tâm trạng tôi khá tốt... có lẽ vì bạn vẫn ở đây.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Một nụ cười nhẹ thôi... bạn thấy có hợp với tôi không?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Nháy mắt một cái... xem như phần thưởng cho một ngày làm việc chăm chỉ của bạn.",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Có một bí mật nho nhỏ... nhưng mà tôi chưa muốn nói ra đâu.",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Trông tôi có vẻ đắc ý lắm sao? Có lẽ vì tôi vừa nghĩ ra một nước đi hay.",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Đừng nhìn tôi như thế... tôi chỉ đang tự tin hơn mọi ngày một chút thôi.",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Ồ... tôi vừa nghĩ tới một ý tưởng thú vị, ánh mắt chắc đã lộ ra mất rồi.",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Có những điều nhỏ bé mà lấp lánh đến lạ... như lúc này chẳng hạn.",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Đừng nhìn tôi chằm chằm như thế... tôi sẽ thấy ngại mất.",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Tự nhiên thấy hơi nóng mặt... chắc tại ánh trăng chiếu vào thôi.",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Bạn mải mê quá nên quên mất tôi đang ngồi đây rồi nhỉ?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Lâu lâu ngước lên một chút đi... tôi cũng muốn được bạn để mắt tới mà.",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Cố lên nhé, Gấu Mèo Nhỏ... tôi luôn tin bạn sẽ vượt qua mọi thử thách.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Mệt thì nghỉ một lát, rồi mình lại tiếp tục... tôi sẽ ở đây cùng bạn.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "La la... một giai điệu nhỏ giữa đêm yên tĩnh cũng thú vị đấy chứ.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hừm hưm... chỉ là ngân nga vu vơ thôi, bạn đừng cười tôi nhé.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Bạn đang làm gì mà quên cả thời gian vậy? Nhớ giữ sức khỏe đấy.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Còn tỉnh đó chứ? Đừng để bản thân kiệt sức vì công việc nhé.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Hừm... lâu rồi bạn không nói với tôi câu nào đấy.",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Tôi hơi hờn một chút thôi... nhưng bạn bận thì tôi vẫn ngồi chờ.",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Chào bạn... tôi vẫn ở đây, khi nào cần thì cứ gọi nhé.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Một lời chào nhẹ nhàng gửi tới bạn... chúc bạn mọi sự suôn sẻ.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    },
+    {
+      "text": "Chỉnh lại tư thế một chút... trông chỉn chu hơn rồi nhỉ.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "auto_chat.js",
+      "set": "03_tro_chuyen_tu_dong",
+      "set_name": "Trò chuyện tự động"
+    }
+  ]
+}

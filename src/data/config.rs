@@ -1,6 +1,93 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+/// Single TTS engine id: VieNeu-TTS-Rust v0.2.0 local HTTP server (`vieneu serve`).
+pub const NEW_TTS_ENGINE: &str = "vieneu_rust";
+
+/// Built-in v0.2.0 voice ids (Turbo 48 kHz catalog + Nano-only voices).
+pub const PRESET_VOICE_IDS: &[&str] = &[
+    "adam_bua", "truc_ly", "thien_minh", "mai_anh", "hai_dang", "thuy_dung", "thien_tam_duc",
+    "ngoc_huyen", "quang_son", "ngoc_tran", "minh_duc", "pham_tuyen", "thai_son", "xuan_vinh",
+    "thanh_binh", "ngoc_linh", "doan_trang", "thuc_doan", "minh_triet", "my_duyen", "quynh_anh",
+    "duc_tri", "kim_thanh", "adam", "quoc_tuan", "ai_han", "huu_quan", "xuan_tien", "anh_khoi",
+    "minh_quan", "manh_dung",
+];
+
+/// Strips Vietnamese diacritics and normalizes a display name into a voice slug.
+pub fn slugify_vi(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut last_sep = true;
+    for ch in raw.trim().chars() {
+        let lower = ch.to_lowercase().next().unwrap_or(ch);
+        let folded = match lower {
+            'à' | 'á' | 'ạ' | 'ả' | 'ã' | 'â' | 'ầ' | 'ấ' | 'ậ' | 'ẩ' | 'ẫ' | 'ă' | 'ằ' | 'ắ'
+            | 'ặ' | 'ẳ' | 'ẵ' => 'a',
+            'è' | 'é' | 'ẹ' | 'ẻ' | 'ẽ' | 'ê' | 'ề' | 'ế' | 'ệ' | 'ể' | 'ễ' => 'e',
+            'ì' | 'í' | 'ị' | 'ỉ' | 'ĩ' => 'i',
+            'ò' | 'ó' | 'ọ' | 'ỏ' | 'õ' | 'ô' | 'ồ' | 'ố' | 'ộ' | 'ổ' | 'ỗ' | 'ơ' | 'ờ' | 'ớ'
+            | 'ợ' | 'ở' | 'ỡ' => 'o',
+            'ù' | 'ú' | 'ụ' | 'ủ' | 'ũ' | 'ư' | 'ừ' | 'ứ' | 'ự' | 'ử' | 'ữ' => 'u',
+            'ỳ' | 'ý' | 'ỵ' | 'ỷ' | 'ỹ' => 'y',
+            'đ' => 'd',
+            c if c.is_ascii_alphanumeric() => c,
+            _ => '_',
+        };
+        if folded == '_' {
+            if !last_sep && !out.is_empty() {
+                out.push('_');
+            }
+            last_sep = true;
+        } else {
+            out.push(folded);
+            last_sep = false;
+        }
+    }
+    out.trim_matches('_').to_string()
+}
+
+/// Maps persisted legacy display names (e.g. "Mai Anh", "Trúc Ly") to v0.2.0 voice ids.
+/// The old Sparkle identity voice ("Mai Anh" / "Sparkle…") becomes the zero-shot clone voice.
+pub fn normalize_voice_id(raw: &str, clone_id: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return clone_id.to_string();
+    }
+    if trimmed == clone_id
+        || trimmed.eq_ignore_ascii_case("sparkle clone")
+        || trimmed.eq_ignore_ascii_case("sparkle_clone")
+        || trimmed.eq_ignore_ascii_case("sparkle")
+    {
+        return clone_id.to_string();
+    }
+    if trimmed.eq_ignore_ascii_case("sparkle_alt") {
+        return "sparkle_alt".to_string();
+    }
+    if PRESET_VOICE_IDS.contains(&trimmed) {
+        return trimmed.to_string();
+    }
+    // Custom zero-shot clone ids (e.g. `sparkle_tmp_test`) are already in id form; keep
+    // them untouched so users can enroll/select extra clone voices beyond the default.
+    if trimmed.len() <= 64
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    {
+        return trimmed.to_string();
+    }
+    let slug = slugify_vi(trimmed);
+    if slug == "mai_anh" || trimmed.to_lowercase().starts_with("sparkle") || slug.starts_with("sparkle") {
+        return clone_id.to_string();
+    }
+    if PRESET_VOICE_IDS.contains(&slug.as_str()) {
+        return slug;
+    }
+    clone_id.to_string()
+}
+
+pub fn valid_vieneu_backend(b: &str) -> bool {
+    matches!(b, "candle_cpu" | "candle_cuda" | "onnx_nano")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
@@ -29,6 +116,25 @@ pub struct AppConfig {
     pub rmvpe_path: String,
     pub rvc_model_path: String,
     pub rvc_index_bin_path: String,
+    // --- VieNeu-TTS-Rust (v0.2.0 local HTTP engine) ---
+    pub vieneu_rust_backend: String,
+    pub vieneu_rust_voice: String,
+    pub vieneu_rust_speed: f32,
+    pub vieneu_rust_temperature: f32,
+    pub vieneu_rust_top_k: u32,
+    pub vieneu_rust_top_p: f32,
+    pub vieneu_rust_repetition_penalty: f32,
+    pub vieneu_rust_streaming: bool,
+    pub vieneu_rust_port: u16,
+    pub vieneu_clone_enabled: bool,
+    pub vieneu_clone_voice_id: String,
+    pub vieneu_clone_ref_path: String,
+    // --- Sparkle RVC v2 (sparkle-rvc-rust.exe sidecar) ---
+    pub sparkle_rvc_enabled: bool,
+    pub sparkle_rvc_f0_up_key: i32,
+    pub sparkle_rvc_index_rate: f32,
+    pub sparkle_rvc_protect: f32,
+    pub sparkle_rvc_port: u16,
 }
 
 impl Default for AppConfig {
@@ -47,8 +153,8 @@ impl Default for AppConfig {
             ).to_string(),
             voice_enabled: true,
             ai_prosody_enabled: true,
-            voice_engine: "vieneu_maianh_rvc".to_string(),
-            vieneu_voice: "Mai Anh".to_string(),
+            voice_engine: NEW_TTS_ENGINE.to_string(),
+            vieneu_voice: "sparkle".to_string(),
             rvc_voice_id: "sparkle_hsr_jp".to_string(),
             voice_volume: 0.92,
             f0_up_key: 0.0,
@@ -64,6 +170,23 @@ impl Default for AppConfig {
             rmvpe_path: r"E:\AntigravityRust\themes\voice-changer\MMVCServerSIO\pretrain\rmvpe.onnx".to_string(),
             rvc_model_path: r"E:\Sparkle\2D\SparkleRust\assets\rvc_models\SparkleHSRJP.onnx".to_string(),
             rvc_index_bin_path: r"E:\Sparkle\2D\SparkleRust\assets\rvc_models\SparkleHSRJP.spki".to_string(),
+            vieneu_rust_backend: "candle_cpu".to_string(),
+            vieneu_rust_voice: "sparkle".to_string(),
+            vieneu_rust_speed: 1.0,
+            vieneu_rust_temperature: 0.8,
+            vieneu_rust_top_k: 25,
+            vieneu_rust_top_p: 0.95,
+            vieneu_rust_repetition_penalty: 1.2,
+            vieneu_rust_streaming: true,
+            vieneu_rust_port: 18080,
+            vieneu_clone_enabled: true,
+            vieneu_clone_voice_id: "sparkle".to_string(),
+            vieneu_clone_ref_path: "assets/voice/sparkle_clone/sparkle_ref_main_48k.wav".to_string(),
+            sparkle_rvc_enabled: true,
+            sparkle_rvc_f0_up_key: -1,
+            sparkle_rvc_index_rate: 1.0,
+            sparkle_rvc_protect: 0.0,
+            sparkle_rvc_port: 8010,
         }
     }
 }
@@ -91,6 +214,23 @@ pub struct PublicConfig {
     pub piper_length_scale: f32,
     pub ai_unload_seconds: u64,
     pub screenshot_save_local: bool,
+    pub vieneu_rust_backend: String,
+    pub vieneu_rust_voice: String,
+    pub vieneu_rust_speed: f32,
+    pub vieneu_rust_temperature: f32,
+    pub vieneu_rust_top_k: u32,
+    pub vieneu_rust_top_p: f32,
+    pub vieneu_rust_repetition_penalty: f32,
+    pub vieneu_rust_streaming: bool,
+    pub vieneu_rust_port: u16,
+    pub vieneu_clone_enabled: bool,
+    pub vieneu_clone_voice_id: String,
+    pub vieneu_clone_ref_path: String,
+    pub sparkle_rvc_enabled: bool,
+    pub sparkle_rvc_f0_up_key: i32,
+    pub sparkle_rvc_index_rate: f32,
+    pub sparkle_rvc_protect: f32,
+    pub sparkle_rvc_port: u16,
 }
 
 impl AppConfig {
@@ -122,6 +262,23 @@ impl AppConfig {
             piper_length_scale: self.piper_length_scale,
             ai_unload_seconds: self.ai_unload_seconds,
             screenshot_save_local: self.screenshot_save_local,
+            vieneu_rust_backend: self.vieneu_rust_backend.clone(),
+            vieneu_rust_voice: self.vieneu_rust_voice.clone(),
+            vieneu_rust_speed: self.vieneu_rust_speed,
+            vieneu_rust_temperature: self.vieneu_rust_temperature,
+            vieneu_rust_top_k: self.vieneu_rust_top_k,
+            vieneu_rust_top_p: self.vieneu_rust_top_p,
+            vieneu_rust_repetition_penalty: self.vieneu_rust_repetition_penalty,
+            vieneu_rust_streaming: self.vieneu_rust_streaming,
+            vieneu_rust_port: self.vieneu_rust_port,
+            vieneu_clone_enabled: self.vieneu_clone_enabled,
+            vieneu_clone_voice_id: self.vieneu_clone_voice_id.clone(),
+            vieneu_clone_ref_path: self.vieneu_clone_ref_path.clone(),
+            sparkle_rvc_enabled: self.sparkle_rvc_enabled,
+            sparkle_rvc_f0_up_key: self.sparkle_rvc_f0_up_key,
+            sparkle_rvc_index_rate: self.sparkle_rvc_index_rate,
+            sparkle_rvc_protect: self.sparkle_rvc_protect,
+            sparkle_rvc_port: self.sparkle_rvc_port,
         }
     }
     /// Single canonical Sparkle voice: the SparkleHSRJP pack (RVC v2 40k + IVF363 index).
@@ -213,15 +370,78 @@ pub fn load_or_init_config(app_root: &Path) -> AppConfig {
         cfg.system_prompt = AppConfig::default().system_prompt;
     }
 
-    // Migrate every old installation to the single SparkleHSRJP voice pack and remove
-    // references to retired Sparkle timbre presets (e.g. persisted "Sparkle (Gốc JP)").
-    if cfg.vieneu_voice.trim().is_empty() || cfg.vieneu_voice.trim().starts_with("Sparkle") {
-        cfg.vieneu_voice = "Mai Anh".to_string();
+    // Migrate legacy VieNeu/Piper engine ids to the single VieNeu-TTS-Rust HTTP engine.
+    if cfg.voice_engine != NEW_TTS_ENGINE {
+        cfg.voice_engine = NEW_TTS_ENGINE.to_string();
     }
+    // Migrate the old clone profile id/ref (`sparkle_clone` + sample_sparkle_hsr_jp_40k.wav)
+    // to the rebuilt persistent `sparkle` profile (`assets/voice/sparkle_clone/sparkle_ref_main_48k.wav`).
+    const LEGACY_CLONE_ID: &str = "sparkle_clone";
+    const LEGACY_CLONE_REF: &str = "samples/sample_sparkle_hsr_jp_40k.wav";
+    if cfg.vieneu_clone_voice_id.trim().is_empty()
+        || cfg.vieneu_clone_voice_id.trim() == LEGACY_CLONE_ID
+    {
+        cfg.vieneu_clone_voice_id = "sparkle".to_string();
+    } else {
+        cfg.vieneu_clone_voice_id = cfg.vieneu_clone_voice_id.trim().to_string();
+    }
+    if cfg.vieneu_clone_ref_path.trim().is_empty()
+        || cfg.vieneu_clone_ref_path.trim() == LEGACY_CLONE_REF
+    {
+        cfg.vieneu_clone_ref_path = AppConfig::default().vieneu_clone_ref_path;
+    }
+    if cfg.vieneu_voice.trim() == LEGACY_CLONE_ID {
+        cfg.vieneu_voice = "sparkle".to_string();
+    }
+    if !valid_vieneu_backend(&cfg.vieneu_rust_backend) {
+        cfg.vieneu_rust_backend = "candle_cpu".to_string();
+    }
+    let clone_id = cfg.vieneu_clone_voice_id.clone();
+    cfg.vieneu_voice = if cfg.vieneu_clone_enabled && cfg.vieneu_voice.trim() == clone_id {
+        clone_id.clone()
+    } else {
+        normalize_voice_id(&cfg.vieneu_voice, &clone_id)
+    };
+    if !cfg.vieneu_clone_enabled && cfg.vieneu_voice == clone_id {
+        cfg.vieneu_voice = "mai_anh".to_string();
+    }
+    // `vieneu_voice` is the canonical persisted voice id; `vieneu_rust_voice` mirrors it
+    // for the VieNeu-Rust provider and public config/UI.
+    cfg.vieneu_rust_voice = cfg.vieneu_voice.clone();
+    cfg.vieneu_rust_speed = cfg.vieneu_rust_speed.clamp(0.5, 2.0);
+    cfg.vieneu_rust_temperature = cfg.vieneu_rust_temperature.clamp(0.1, 1.5);
+    cfg.vieneu_rust_top_k = cfg.vieneu_rust_top_k.min(100);
+    cfg.vieneu_rust_top_p = cfg.vieneu_rust_top_p.clamp(0.1, 1.0);
+    cfg.vieneu_rust_repetition_penalty = cfg.vieneu_rust_repetition_penalty.clamp(1.0, 2.0);
+    if cfg.vieneu_rust_port < 1024 {
+        cfg.vieneu_rust_port = 18080;
+    }
+    normalize_sparkle_rvc_params(&mut cfg);
     cfg.apply_rvc_voice_preset(app_root, "sparkle_hsr_jp");
 
     let _ = save_config(&cfg);
     cfg
+}
+
+/// Sparkle RVC v2 sidecar settings: migrate the retired tuning defaults
+/// (f0=2 / index=0.62 / protect=0.38) to the current spec (f0 in [-2,0],
+/// index_rate=1.0 for maximum target-voice similarity, protect=0.0), then clamp.
+pub fn normalize_sparkle_rvc_params(cfg: &mut AppConfig) {
+    if cfg.sparkle_rvc_f0_up_key == 2 {
+        cfg.sparkle_rvc_f0_up_key = -1;
+    }
+    if (cfg.sparkle_rvc_index_rate - 0.62).abs() < 1e-4 {
+        cfg.sparkle_rvc_index_rate = 1.0;
+    }
+    if (cfg.sparkle_rvc_protect - 0.38).abs() < 1e-4 {
+        cfg.sparkle_rvc_protect = 0.0;
+    }
+    cfg.sparkle_rvc_f0_up_key = cfg.sparkle_rvc_f0_up_key.clamp(-2, 0);
+    cfg.sparkle_rvc_index_rate = cfg.sparkle_rvc_index_rate.clamp(0.0, 1.0);
+    cfg.sparkle_rvc_protect = cfg.sparkle_rvc_protect.clamp(0.0, 0.5);
+    if cfg.sparkle_rvc_port < 1024 {
+        cfg.sparkle_rvc_port = 8010;
+    }
 }
 
 pub fn save_config(cfg: &AppConfig) -> Result<(), String> {
@@ -260,5 +480,88 @@ mod tests {
         for retired in ["idle_cat_seconds", "cat_nap_seconds", "cat_sleep_seconds"] {
             assert!(!obj.contains_key(retired), "PublicConfig must not expose {retired}");
         }
+    }
+
+    #[test]
+    fn voice_migration_maps_legacy_names_and_preserves_new_ids() {
+        assert_eq!(normalize_voice_id("Mai Anh", "sparkle"), "sparkle");
+        assert_eq!(normalize_voice_id("Trúc Ly", "sparkle"), "truc_ly");
+        assert_eq!(normalize_voice_id("Hải Đăng", "sparkle"), "hai_dang");
+        assert_eq!(normalize_voice_id("Thiền Tâm Đức", "sparkle"), "thien_tam_duc");
+        assert_eq!(normalize_voice_id("mai_anh", "sparkle"), "mai_anh");
+        assert_eq!(normalize_voice_id("sparkle", "sparkle"), "sparkle");
+        assert_eq!(normalize_voice_id("sparkle_clone", "sparkle"), "sparkle");
+        assert_eq!(normalize_voice_id("Sparkle Clone", "sparkle"), "sparkle");
+        assert_eq!(normalize_voice_id("sparkle_alt", "sparkle"), "sparkle_alt");
+        assert_eq!(normalize_voice_id("Sparkle (Gốc JP)", "sparkle"), "sparkle");
+        assert_eq!(normalize_voice_id("Sparkle", "sparkle"), "sparkle");
+        // Extra custom zero-shot ids stay untouched (id form), never folded to sparkle.
+        assert_eq!(normalize_voice_id("sparkle_tmp_test", "sparkle"), "sparkle_tmp_test");
+        assert_eq!(normalize_voice_id("my_custom-voice", "sparkle"), "my_custom-voice");
+        assert_eq!(slugify_vi("Đoan Trang"), "doan_trang");
+        assert!(valid_vieneu_backend("candle_cpu"));
+        assert!(!valid_vieneu_backend("vieneu_maianh"));
+    }
+
+    #[test]
+    fn default_config_uses_cached_sparkle_clone_profiles() {
+        let d = AppConfig::default();
+        assert_eq!(d.vieneu_voice, "sparkle");
+        assert_eq!(d.vieneu_rust_voice, "sparkle");
+        assert_eq!(d.vieneu_clone_voice_id, "sparkle");
+        assert_eq!(d.vieneu_clone_enabled, true);
+        assert_eq!(d.vieneu_rust_backend, "candle_cpu");
+        assert_eq!(
+            d.vieneu_clone_ref_path,
+            "assets/voice/sparkle_clone/sparkle_ref_main_48k.wav"
+        );
+    }
+
+    #[test]
+    fn sparkle_rvc_defaults_match_voice_profile() {
+        let d = AppConfig::default();
+        assert!(d.sparkle_rvc_enabled);
+        assert_eq!(d.sparkle_rvc_f0_up_key, -1);
+        assert!((d.sparkle_rvc_index_rate - 1.0).abs() < 1e-6);
+        assert!((d.sparkle_rvc_protect - 0.0).abs() < 1e-6);
+        assert_eq!(d.sparkle_rvc_port, 8010);
+        let legacy = r#"{"character_name":"Sparkle","vieneu_voice":"sparkle"}"#;
+        let cfg: AppConfig = serde_json::from_str(legacy).unwrap();
+        assert!(cfg.sparkle_rvc_enabled);
+        assert_eq!(cfg.sparkle_rvc_f0_up_key, -1);
+        assert_eq!(cfg.sparkle_rvc_port, 8010);
+    }
+
+    #[test]
+    fn sparkle_rvc_legacy_params_migrate_and_clamp() {
+        // Retired defaults from old on-disk configs migrate to the new spec.
+        let mut legacy = AppConfig::default();
+        legacy.sparkle_rvc_f0_up_key = 2;
+        legacy.sparkle_rvc_index_rate = 0.62;
+        legacy.sparkle_rvc_protect = 0.38;
+        legacy.sparkle_rvc_port = 8010;
+        normalize_sparkle_rvc_params(&mut legacy);
+        assert_eq!(legacy.sparkle_rvc_f0_up_key, -1);
+        assert!((legacy.sparkle_rvc_index_rate - 1.0).abs() < 1e-6);
+        assert!((legacy.sparkle_rvc_protect - 0.0).abs() < 1e-6);
+
+        // Any custom/out-of-range values are clamped into the valid ranges.
+        let mut custom = AppConfig::default();
+        custom.sparkle_rvc_f0_up_key = 5;
+        custom.sparkle_rvc_index_rate = 2.0;
+        custom.sparkle_rvc_protect = -1.0;
+        normalize_sparkle_rvc_params(&mut custom);
+        assert_eq!(custom.sparkle_rvc_f0_up_key, 0);
+        assert!((custom.sparkle_rvc_index_rate - 1.0).abs() < 1e-6);
+        assert!((custom.sparkle_rvc_protect - 0.0).abs() < 1e-6);
+
+        let mut low = AppConfig::default();
+        low.sparkle_rvc_f0_up_key = -5;
+        low.sparkle_rvc_index_rate = -0.5;
+        low.sparkle_rvc_protect = 0.9;
+        normalize_sparkle_rvc_params(&mut low);
+        assert_eq!(low.sparkle_rvc_f0_up_key, -2);
+        assert!((low.sparkle_rvc_index_rate - 0.0).abs() < 1e-6);
+        assert!((low.sparkle_rvc_protect - 0.5).abs() < 1e-6);
     }
 }

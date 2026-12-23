@@ -1,0 +1,216 @@
+{
+  "pack_name": "Sparxie_FoolsRoulette_v2_RefluxPack",
+  "color_rules": {
+    "unrevealed_on_mat": "ShotGlass_Mystery.glb (kính mờ trung tính — ẩn hoàn toàn màu thật/giả)",
+    "peach_tea_revealed": "ShotGlass_Peach_Orange.glb (MÀU CAM #FF7A0F — chỉ hiện khi Soi Ly hoặc khi Uống)",
+    "fire_shot_revealed": "ShotGlass_Fire_Black.glb (MÀU ĐEN TUYỀN #0B080E — chỉ hiện khi Soi Ly hoặc khi Uống)"
+  },
+  "props": {
+    "bar_mat": {
+      "glb": "Reflux_BarMat.glb",
+      "pmx": "Reflux_BarMat.pmx",
+      "surface_y_local": 0.084
+    },
+    "glass_mystery": {
+      "glb": "ShotGlass_Mystery.glb",
+      "pmx": "ShotGlass_Mystery.pmx",
+      "state": "hidden"
+    },
+    "glass_peach": {
+      "glb": "ShotGlass_Peach_Orange.glb",
+      "pmx": "ShotGlass_Peach_Orange.pmx",
+      "state": "peach_orange",
+      "hex": "#FF7A0F"
+    },
+    "glass_fire": {
+      "glb": "ShotGlass_Fire_Black.glb",
+      "pmx": "ShotGlass_Fire_Black.pmx",
+      "state": "fire_black",
+      "hex": "#0B080E"
+    }
+  },
+  "bar_mat_placement": {
+    "mmd_world_pos": [
+      0.0,
+      9.72,
+      -4.35
+    ],
+    "threejs_world_pos": [
+      0.0,
+      9.72,
+      4.35
+    ],
+    "slot_positions_threejs": [
+      {
+        "slot": 0,
+        "local_pos": [
+          -1.8,
+          0.084,
+          0.24
+        ]
+      },
+      {
+        "slot": 1,
+        "local_pos": [
+          -1.08,
+          0.084,
+          -0.04
+        ]
+      },
+      {
+        "slot": 2,
+        "local_pos": [
+          -0.36,
+          0.084,
+          -0.18
+        ]
+      },
+      {
+        "slot": 3,
+        "local_pos": [
+          0.36,
+          0.084,
+          -0.18
+        ]
+      },
+      {
+        "slot": 4,
+        "local_pos": [
+          1.08,
+          0.084,
+          -0.04
+        ]
+      },
+      {
+        "slot": 5,
+        "local_pos": [
+          1.8,
+          0.084,
+          0.24
+        ]
+      }
+    ],
+    "slot_positions_mmd": [
+      {
+        "slot": 0,
+        "local_pos": [
+          -1.8,
+          0.084,
+          -0.24
+        ]
+      },
+      {
+        "slot": 1,
+        "local_pos": [
+          -1.08,
+          0.084,
+          0.04
+        ]
+      },
+      {
+        "slot": 2,
+        "local_pos": [
+          -0.36,
+          0.084,
+          0.18
+        ]
+      },
+      {
+        "slot": 3,
+        "local_pos": [
+          0.36,
+          0.084,
+          0.18
+        ]
+      },
+      {
+        "slot": 4,
+        "local_pos": [
+          1.08,
+          0.084,
+          0.04
+        ]
+      },
+      {
+        "slot": 5,
+        "local_pos": [
+          1.8,
+          0.084,
+          -0.24
+        ]
+      }
+    ],
+    "free_pick_raycast": true
+  },
+  "hand_glass_attachment": {
+    "parent_bone_jp": "右手首",
+    "parent_bone_en": "wrist_R",
+    "mmd_pmx_local_pos": [
+      -0.0878,
+      -0.7148,
+      0.3347
+    ],
+    "mmd_pmx_local_quat": [
+      -0.27458,
+      0.71877,
+      -0.59472,
+      0.23299
+    ],
+    "threejs_glb_local_pos": [
+      -0.0878,
+      -0.7148,
+      -0.3347
+    ],
+    "threejs_glb_local_quat": [
+      0.27458,
+      -0.71877,
+      -0.59472,
+      0.23299
+    ]
+  },
+  "animations": {
+    "reflux_cheers_toast.vmd": {
+      "frames": 105,
+      "duration_s": 3.5,
+      "loop": false,
+      "grab_s": 0.47,
+      "clink_s": 1.0,
+      "sip_s": 1.93,
+      "release_s": 2.93
+    },
+    "reflux_sip_savor.vmd": {
+      "frames": 96,
+      "duration_s": 3.2,
+      "loop": false,
+      "grab_s": 0.47,
+      "sip_s": 1.0,
+      "savor_wide_s": 2.0,
+      "release_s": 2.77
+    },
+    "reflux_rule_change.vmd": {
+      "frames": 90,
+      "duration_s": 3.0,
+      "loop": false,
+      "point_peak_s": 0.87
+    },
+    "reflux_tease_lean.vmd": {
+      "frames": 90,
+      "duration_s": 3.0,
+      "loop": false,
+      "lean_peak_s": 0.67
+    },
+    "reflux_overdrunk_slump.vmd": {
+      "frames": 120,
+      "duration_s": 4.0,
+      "loop": false,
+      "brace_s": 0.53,
+      "slump_s": 2.2
+    },
+    "reflux_tipsy_idle.vmd": {
+      "frames": 120,
+      "duration_s": 4.0,
+      "loop": true,
+      "seamless_loop": true
+    }
+  }
+}

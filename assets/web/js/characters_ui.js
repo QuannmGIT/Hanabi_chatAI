@@ -27,9 +27,7 @@
     'Mình luôn ở đây chơi cùng cậu mà!',
   ];
   const VOICE_LABELS = {
-    vieneu_maianh_rvc: 'VieNeu → Sparkle RVC',
-    vieneu_maianh: 'VieNeu 48 kHz',
-    piper_rvc: 'Piper → Sparkle RVC',
+    vieneu_rust: 'VieNeu-TTS-Rust v0.2.0',
   };
 
   // ── Built-in frontend-only 3D character: Evanescia ──
@@ -57,8 +55,8 @@
     mmd_model: EVANESCIA_ID,
     is_3d_only: true,
     builtin: true,
-    voice_engine: 'vieneu_maianh_rvc',
-    vieneu_voice: 'Mai Anh',
+    voice_engine: 'vieneu_rust',
+    vieneu_voice: 'sparkle',
   };
 
   function isEvanesciaCard(ch) {
@@ -140,8 +138,8 @@
         .map((s) => String(s || '').trim().replace(/^#+/, '').slice(0, 24)).filter(Boolean).slice(0, 8),
       accent: safeAccent(payload.accent || DEFAULT_ACCENT),
       cover,
-      voice_engine: VOICE_LABELS[payload.voice_engine] ? payload.voice_engine : 'vieneu_maianh_rvc',
-      vieneu_voice: String(payload.vieneu_voice || '').trim().slice(0, 40) || 'Mai Anh',
+      voice_engine: VOICE_LABELS[payload.voice_engine] ? payload.voice_engine : 'vieneu_rust',
+      vieneu_voice: String(payload.vieneu_voice || '').trim().slice(0, 40) || 'sparkle',
     };
     try {
       window.localStorage.setItem(EVANESCIA_OVERRIDE_KEY, JSON.stringify(next));
@@ -663,7 +661,7 @@
             tags: Array.isArray(ch.tags) ? ch.tags.slice() : [],
             model_url: ch.model_url || EVANESCIA_CARD.model_url,
             voice_engine: ch.voice_engine || EVANESCIA_CARD.voice_engine,
-            vieneu_voice: ch.vieneu_voice || 'Mai Anh',
+            vieneu_voice: ch.vieneu_voice || 'sparkle',
             accent: safeAccent(ch.accent || EVANESCIA_CARD.accent),
             cover: ch.cover || '',
           },
@@ -830,11 +828,11 @@
     setVal('ce-reactions', ch ? (ch.reaction_lines || []).join('\n') : '');
     setVal('ce-personality', ch ? (ch.personality || '') : '');
     setVal('ce-accent', safeAccent(ch ? ch.accent : DEFAULT_ACCENT));
-    setVal('ce-voice-engine', ch && VOICE_LABELS[ch.voice_engine] ? ch.voice_engine : 'vieneu_maianh_rvc');
+    setVal('ce-voice-engine', ch && VOICE_LABELS[ch.voice_engine] ? ch.voice_engine : 'vieneu_rust');
     const voiceSel = $('ce-vieneu-voice');
     if (voiceSel) {
-      const v = ch && ch.vieneu_voice && !String(ch.vieneu_voice).startsWith('Sparkle') ? ch.vieneu_voice : 'Mai Anh';
-      voiceSel.value = Array.from(voiceSel.options).some((o) => o.value === v) ? v : 'Mai Anh';
+      const v = ch && ch.vieneu_voice && !String(ch.vieneu_voice).startsWith('Sparkle') ? ch.vieneu_voice : 'sparkle';
+      voiceSel.value = Array.from(voiceSel.options).some((o) => o.value === v) ? v : 'sparkle';
     }
     populateModelSelect(ch ? ch.model_url : '');
     const modelSel = $('ce-model');
@@ -923,8 +921,8 @@
         .map((s) => s.trim())
         .filter(Boolean),
       model_url: $('ce-model')?.value || '',
-      voice_engine: $('ce-voice-engine')?.value || 'vieneu_maianh_rvc',
-      vieneu_voice: $('ce-vieneu-voice')?.value || 'Mai Anh',
+      voice_engine: $('ce-voice-engine')?.value || 'vieneu_rust',
+      vieneu_voice: $('ce-vieneu-voice')?.value || 'sparkle',
       accent: safeAccent($('ce-accent')?.value || DEFAULT_ACCENT),
       cover: state.editingCover || '',
     };

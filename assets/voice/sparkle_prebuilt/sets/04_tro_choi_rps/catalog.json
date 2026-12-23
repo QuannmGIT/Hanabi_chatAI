@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "set": "04_tro_choi_rps",
+  "set_name": "Trò chơi Oẳn Tù Tì",
+  "description": "Câu thoại local của mini-game Oẳn Tù Tì (đã tắt LLM thoại game)",
+  "character": "Sparkle",
+  "sources": [
+    "rps_game.js"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 15,
+  "items": [
+    {
+      "text": "Hòa nhau rồi! Chơi hay lắm, làm thêm ván nữa cho vui nhé!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Hòa rồi nha! Chưa phân thắng bại đâu, chơi tiếp ván nữa không?",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Ngang tài ngang sức luôn! Thử lại ván nữa xem ai thắng nhé!",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Hì hì, thắng rồi nha! Được cộng thêm một trái tim rồi đó, chơi tiếp không?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Thấy chưa, đừng đùa với cao thủ nha! Thêm một trái tim rồi, ván nữa nhé?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Thắng đẹp quá ta! Cảm ơn trái tim nha, chơi tiếp ván nữa đi!",
+      "emotion": "wink",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Ơ... thua mất rồi! Đành chịu, chọn một món đồ làm phần thưởng đi nào.",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Trời ơi, thua rồi! Thôi được, lấy một món trên người làm phần thưởng nhé...",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Thua rồi... mà trên người chẳng còn món đồ nào để đưa nữa! Chơi lại ván nữa nhé?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Ôi thua mất rồi, mà chẳng còn gì để cởi luôn! Đấu lại ván nữa không?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Trời ơi, thua mất rồi! Ván sau chơi lại để gỡ gạc nhé!",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Thua rồi nha... Thôi, chơi lại ván nữa đi!",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Aaa mất món đồ đó thật rồi... Nhớ chơi lại để chuộc lại đấy nhé!",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "Món đồ đó bị lấy mất rồi... Thôi, ván sau chơi tiếp nha!",
+      "emotion": "sad",
+      "preset": "calm_mysterious",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    },
+    {
+      "text": "May quá, được tha cho rồi! Ván sau chơi tiếp nha!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "rps_game.js",
+      "set": "04_tro_choi_rps",
+      "set_name": "Trò chơi Oẳn Tù Tì"
+    }
+  ]
+}

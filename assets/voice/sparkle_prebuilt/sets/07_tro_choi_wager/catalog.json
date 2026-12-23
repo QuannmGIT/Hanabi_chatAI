@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "set": "07_tro_choi_wager",
+  "set_name": "Trò chơi Cược Đồ",
+  "description": "Câu thoại local của Wager/Cược Đồ (đã tắt LLM thoại game)",
+  "character": "Sparkle",
+  "sources": [
+    "wager_engine.js"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 13,
+  "items": [
+    {
+      "text": "Hừm... dám chơi lớn không? Mình cởi sẵn một món đồ làm cọc trước đây — thắng thì mình lấy gấp đôi, thua thì cậu giữ cọc, chịu không?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Này, cược lớn một ván nhé? Mình đặt một món đồ xuống trước luôn rồi đó... dám nhận không?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Hừ, nhát gan thế? Thôi được, không cược thì chơi ván bình thường vậy~",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Tiếc ghê... vậy mình chơi ván thường nhé, lần sau nhớ dám cược hơn nha!",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Được! Mình cởi sẵn một món đồ làm cọc rồi đó... Chuẩn bị tinh thần đi, ván này mình thắng chắc!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Thắng kèo rồi nha! Nhân đôi tim nhé — số tim được cộng thêm gấp đôi luôn đó!",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Hì hì, cược lớn thắng lớn! Mình được cộng thêm một đống tim rồi nè!",
+      "emotion": "starry",
+      "preset": "excited_win",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Thắng kèo rồi! Mình mặc lại hai món đồ nhé — cảm ơn cọc của cậu~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Hihi, thắng rồi nha! Trả mình hai món đồ lại đi, kèo này mình thắng rồi!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Thắng kèo rồi! Mình mặc lại một món thôi, còn lại quy ra thêm một trái tim nha!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Không thể tin nổi... mình thua mất kèo rồi! Cọc vẫn ở chỗ cậu, còn muốn lấy thêm món gì nữa đây...?",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Trời ơi, thua kèo lớn rồi! Cọc giữ nguyên đó... thôi được, cậu chọn thêm một món nữa đi...",
+      "emotion": "shy",
+      "preset": "shy_blush",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    },
+    {
+      "text": "Thua kèo rồi... mà trên người chẳng còn món nào để đưa nữa! Cọc vẫn thuộc về cậu, chơi lại ván nữa nhé?",
+      "emotion": "smug",
+      "preset": "teasing_smug",
+      "source": "wager_engine.js",
+      "set": "07_tro_choi_wager",
+      "set_name": "Trò chơi Cược Đồ"
+    }
+  ]
+}

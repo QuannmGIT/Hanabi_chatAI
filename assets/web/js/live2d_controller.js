@@ -829,8 +829,15 @@
     return x >= cx - halfW - pad && x <= cx + halfW + pad && y >= b.y - pad && y <= b.y + b.height + pad;
   }
 
+  // UI controls always win over canvas drag / zoom / tap interactions.
+  const UI_CONTROL_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], .ui-interactive';
+  function isUiControlTarget(target) {
+    try { return !!(target && typeof target.closest === 'function' && target.closest(UI_CONTROL_SELECTOR)); } catch (_) { return false; }
+  }
+
   function bindPointerInteraction(canvas) {
     canvas.addEventListener('pointerdown', (e) => {
+      if (isUiControlTarget(e && e.target)) return;
       if (e.button !== 0 || !visible || !model) return;
       if (!isPointHit(e.clientX, e.clientY, 12)) return;
       dragging = true;
@@ -880,7 +887,7 @@
         }
         if (ctrlTap) return;
         // Quick click/tap on the character (no drag): open the interaction popup.
-        if (performance.now() - dragStartAt < 600 && e && typeof e.clientX === 'number') {
+        if (performance.now() - dragStartAt < 600 && e && typeof e.clientX === 'number' && !isUiControlTarget(e.target)) {
           if (window.sparkleApp && typeof window.sparkleApp.onCharacterTap === 'function') {
             window.sparkleApp.onCharacterTap(e.clientX, e.clientY);
           }
@@ -894,6 +901,7 @@
     }
 
     canvas.addEventListener('wheel', (e) => {
+      if (isUiControlTarget(e && e.target)) return;
       if (!visible || !model) return;
       if (!isPointHit(e.clientX, e.clientY, 16)) return;
       e.preventDefault();
@@ -905,6 +913,7 @@
     }, { passive: false });
 
     canvas.addEventListener('dblclick', (e) => {
+      if (isUiControlTarget(e && e.target)) return;
       if (!visible || !model) return;
       if (!isPointHit(e.clientX, e.clientY, 16)) return;
       if (window.sparkleApp) window.sparkleApp.toggleChat();

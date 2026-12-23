@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "set": "05_tro_choi_doan_tay",
+  "set_name": "Trò chơi Đoán Tay",
+  "description": "Câu thoại local của mini-game Đoán Tay (đã tắt LLM thoại game)",
+  "character": "Sparkle",
+  "sources": [
+    "guess_hand_game.js"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 21,
+  "items": [
+    {
+      "text": "Hmm… tay nào nhỉ? Nhìn kỹ biểu cảm của mình đi, mình không nói đáp án đâu nha!",
+      "emotion": "Exp_07_ShyBlush",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Đoán thử xem vật đang giấu ở tay nào nào… chú ý ánh mắt và nét mặt mình một chút nhé!",
+      "emotion": "Exp_03_Smug",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Mình giấu kỹ lắm đó nha… nhưng biểu cảm có thể tố cáo mình đấy, nhìn cho kỹ vào!",
+      "emotion": "Exp_14_SmirkDoubt",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Áp lực gì chứ… mình vẫn bình tĩnh mà, đoán đi nào!",
+      "emotion": "Exp_01_Happy",
+      "preset": "default_playful",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Hừm… cậu nhìn kỹ thế làm mình hơi run rồi đó… nhưng mình không nói đáp án đâu nha!",
+      "emotion": "Exp_07_ShyBlush",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Căng thẳng quá đi… nhưng mình vẫn giấu kỹ lắm, đoán thử xem!",
+      "emotion": "Exp_03_Smug",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Ơ… mình thua thật rồi à? Thôi được, cậu chọn một món làm phần thưởng đi…",
+      "emotion": "Exp_08_Pout",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Trời ơi, bị cậu đoán trúng rồi… Đành chịu, chọn một món đồ của mình đi nào…",
+      "emotion": "Exp_12_Worried",
+      "preset": "default_playful",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Thua rồi… mà trên người mình chẳng còn món nào để đưa nữa! Chơi lại ván nữa nhé?",
+      "emotion": "Exp_05_WinkTease",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Bị cậu đoán trúng rồi, mà còn gì để cởi đâu nữa! Ván nữa không?",
+      "emotion": "Exp_07_ShyBlush",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Hừm, cậu mới đoán đúng một ván thôi! Thắng thêm vài ván liên tiếp nữa mới được nhận thưởng nha!",
+      "emotion": "Exp_08_Pout",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Đúng rồi đó… nhưng chuỗi thắng mới đi được một nửa thôi, thắng thêm ván nữa đi nào!",
+      "emotion": "Exp_12_Worried",
+      "preset": "default_playful",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Trời ơi, bị cậu đoán trúng rồi! Ván sau chơi lại nhé!",
+      "emotion": "Exp_08_Pout",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Thua mất rồi… Thôi, chơi lại ván nữa đi!",
+      "emotion": "Exp_12_Worried",
+      "preset": "default_playful",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Hì hì, đoán sai rồi nha! Vật đang giấu ở bên kia đó — được cộng thêm một trái tim rồi, chơi tiếp không?",
+      "emotion": "Exp_05_WinkTease",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Thấy chưa, mình bịp giỏi lắm đó! Thêm một trái tim rồi nha, ván nữa nhé?",
+      "emotion": "Exp_06_TongueBleh",
+      "preset": "teasing_smug",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Ngây thơ quá đi! Thêm một trái tim cho cậu rồi đó, chơi lại ván nữa đi!",
+      "emotion": "Exp_02_BigLaugh",
+      "preset": "excited_win",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Hì hì, lại đoán sai nữa rồi~ Thêm một nụ hôn gió với trái tim nữa cho cậu đó, chơi tiếp không?",
+      "emotion": "Exp_16_KissPucker",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Đoán sai rồi nha cưng~ Vật đang giấu ở bên kia đó, thêm một trái tim và nụ hôn gió nữa nè!",
+      "emotion": "Exp_02_BigLaugh",
+      "preset": "excited_win",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Aaa mất món đồ đó thật rồi… Nhớ chơi lại để chuộc lại đấy nhé!",
+      "emotion": "Exp_07_ShyBlush",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    },
+    {
+      "text": "Món đồ đó bị lấy mất rồi… Thôi, ván sau chơi tiếp nha!",
+      "emotion": "Exp_08_Pout",
+      "preset": "shy_blush",
+      "source": "guess_hand_game.js",
+      "set": "05_tro_choi_doan_tay",
+      "set_name": "Trò chơi Đoán Tay"
+    }
+  ]
+}

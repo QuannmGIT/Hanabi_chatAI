@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "set": "06_tro_choi_fools_roulette",
+  "set_name": "Trò chơi Fools Roulette",
+  "description": "Toàn bộ câu thoại local của mini-game Fools Roulette",
+  "character": "Sparkle",
+  "sources": [
+    "fools_roulette_game.js"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 48,
+  "items": [
+    {
+      "text": "Ván mới! Nạp đạn nào... sáu ly, úp kín hết nhé~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Lại nạp mâm mới rồi! Sáu ly úp kín, anh đoán thử xem~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Lượt của anh đó, mời uống~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Tới lượt anh rồi! Mời em hay tự uống đây~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Á... nóng quá! Anh định chuốc say em thật à?",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ly này là Lửa Đỏ mà! Anh ác lắm đó nha~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hihi, ly này là Trà Đào mà! Anh mời em uống nước ngọt à?",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ngọt quá à~ Anh tính trêu em chắc?",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ồ, may quá! Ly này Trà Đào, mình uống thêm ly nữa nhé!",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Trà Đào! Anh được thêm một lượt và rút thêm một thẻ đó~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ui da... Lửa Đỏ thật rồi! Anh không sao chứ?",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Uống trúng Lửa Đỏ rồi! Cẩn thận đó nha~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Mời anh một ly! Uống cạn đi nào~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ly này thơm lắm, anh uống đi~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ly này ngọt lắm đó, anh uống thử xem?",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Em mời anh một ly Trà Đào... à nhầm, mời anh uống thử đó~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hic... em hơi choáng rồi...",
+      "emotion": "shy_blush",
+      "preset": "shy_blush",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ôi... Lửa Đỏ! Em say mất thôi...",
+      "emotion": "shy_blush",
+      "preset": "shy_blush",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Trà đào! Ngọt quá, thêm ly nữa nào~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hihi, Trà Đào! Em uống ngon lành rồi nhé~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Đến lượt em rồi~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ôi không, mâm ly xáo trộn hết rồi! Bộ đếm cũng bị nhiễu nữa, tự mà đoán nhé~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Vỡ quy tắc hai mươi lăm phần trăm! Xáo mâm, giấu bộ đếm hai lượt đó nha~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Mất một lá bài rồi nhé! Em giữ hộ anh đó~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Ly kế tiếp của em... sẽ nặng gấp đôi đó! Chuẩn bị đi~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Fever rồi! Trà đào cũng hóa Lửa Đỏ hết đi! Mỗi lượt anh rút hai thẻ nhé~",
+      "emotion": "excited_win",
+      "preset": "excited_win",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Mặt nạ kẻ ngốc! Vỡ quy tắc lần này bị hóa giải rồi~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Soi rồi! Ly kế tiếp là Lửa Đỏ đó, liệu hồn~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Soi rồi! Ly kế tiếp chỉ là Trà Đào thôi~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Đảo cực! Thật hóa giả, giả hóa thật nhé~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Nhân đôi! Cú này mà trúng là nặng lắm đó nha~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hất bỏ ly đó đi! Xem nó là gì nào...",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Tráo mâm! Đố anh đoán được ly nào nữa~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Khóa lượt! Lượt tới của em bị khóa rồi à... gian quá đó~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Nước giải rượu! Tỉnh táo lại nào~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Mặt nạ kẻ ngốc! Vỡ quy tắc kế tiếp sẽ bị hóa giải đó~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Em uống nước giải rượu, tỉnh táo lại rồi nha~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hihi, lượt tới của anh bị khóa rồi nhé!",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hmm... để em xem ly kế tiếp thế nào đã~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Đảo cực! Ly kế tiếp đổi màu rồi đó~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Nhân đôi! Cú này anh mà trúng là no đòn đó nha~",
+      "emotion": "teasing_smug",
+      "preset": "teasing_smug",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Fever rồi! Rút thêm hai thẻ đi nào~",
+      "emotion": "excited_win",
+      "preset": "excited_win",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Trời ơi... em say mất rồi! Anh thắng rồi đó...",
+      "emotion": "shy_blush",
+      "preset": "shy_blush",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Hihi, em thắng rồi nhé! Chịu thua đi nào~",
+      "emotion": "excited_win",
+      "preset": "excited_win",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Anh hết máu rồi! Em thắng rồi nha~",
+      "emotion": "excited_win",
+      "preset": "excited_win",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Món đồ này em nhận nhé! Cảm ơn anh~",
+      "emotion": "shy_blush",
+      "preset": "shy_blush",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Thôi, tha cho anh đó! Ván sau chơi tiếp nha~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    },
+    {
+      "text": "Em say mất rồi... mà anh chẳng có món nào để trao cả, đành tha cho anh đó~",
+      "emotion": "default_playful",
+      "preset": "default_playful",
+      "source": "fools_roulette_game.js",
+      "set": "06_tro_choi_fools_roulette",
+      "set_name": "Trò chơi Fools Roulette"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "character": "Sparkle (Sparxie)",
+  "pipeline": "100% Pure-Rust: VieNeu-TTS-Rust (48kHz) -> sparkle-rvc-rust (Candle SafeTensors + Dynamic ORT + Pure-Rust IVF-Flat)",
+  "rvc_model": {
+    "safetensors_file": "SparkleHSRJP.safetensors",
+    "index_safetensors_file": "SparkleHSRJP_index.safetensors",
+    "contentvec_onnx_file": "contentvec.onnx",
+    "rmvpe_onnx_file": "rmvpe.onnx",
+    "sample_rate": 40000,
+    "f0_enabled": true,
+    "speaker_id": 0
+  },
+  "rvc_inference_defaults": {
+    "f0_up_key": -1,
+    "index_rate": 1.0,
+    "nprobe": 5,
+    "resample_sr": 48000,
+    "protect": 0.0,
+    "noise_scale": 0.33333,
+    "idle_unload_seconds": 30,
+    "register_comp_semitones": 7.2,
+    "f0_humanize": true,
+    "bounce_ratio": 1.24,
+    "vibrato_semitones": 0.11,
+    "f0_min_hz": 155.0,
+    "f0_max_hz": 820.0,
+    "studio_eq": true
+  },
+  "emotion_presets": {
+    "default_playful": {
+      "label_vi": "Tinh nghịch (Mặc định)",
+      "expressions": [
+        "Exp_01_Happy",
+        "Exp_04_WinkL"
+      ],
+      "f0_up_key": -1,
+      "index_rate": 1.0,
+      "protect": 0.0,
+      "vieneu_speed": 1.05
+    },
+    "teasing_smug": {
+      "label_vi": "Trêu chọc / Tự đắc",
+      "expressions": [
+        "Exp_03_Smug",
+        "Exp_05_WinkTease",
+        "Exp_06_TongueBleh"
+      ],
+      "f0_up_key": 0,
+      "index_rate": 1.0,
+      "protect": 0.0,
+      "vieneu_speed": 1.08
+    },
+    "excited_win": {
+      "label_vi": "Phấn khích / Ăn mừng",
+      "expressions": [
+        "Exp_02_BigLaugh",
+        "Exp_07_SparkleEyes"
+      ],
+      "f0_up_key": 0,
+      "index_rate": 1.0,
+      "protect": 0.0,
+      "vieneu_speed": 1.12
+    },
+    "shy_blush": {
+      "label_vi": "Ngượng ngùng / Thẹn thùng",
+      "expressions": [
+        "Exp_08_ShyBlush",
+        "Exp_14_Pout",
+        "Exp_16_KissPucker"
+      ],
+      "f0_up_key": -2,
+      "index_rate": 1.0,
+      "protect": 0.0,
+      "vieneu_speed": 0.96
+    },
+    "calm_mysterious": {
+      "label_vi": "Bí ẩn / Giả vờ nghiêm túc",
+      "expressions": [
+        "Exp_09_Surprised",
+        "Exp_12_Angry"
+      ],
+      "f0_up_key": -2,
+      "index_rate": 1.0,
+      "protect": 0.0,
+      "vieneu_speed": 0.98
+    }
+  }
+}

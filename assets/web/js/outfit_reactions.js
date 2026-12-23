@@ -583,30 +583,30 @@
   var PIECE_FAMILY_FALLBACK = {
     sparkle: {
       default: {
-        on: [L('Mặc thêm {label} vào là bộ Mặc định xinh hơn hẳn đó~', 'happy'), L('{label} lên rồi, cậu thấy ổn không?', 'wink')],
-        off: [L('Tháo {label} ra nhẹ nhõm hẳn~', 'happy'), L('Cất {label} đi, trông vẫn gọn gàng mà.', 'happy')]
+        on: [L('Mặc thêm món đồ này vào là bộ Mặc định xinh hơn hẳn đó~', 'happy'), L('Món đồ này lên rồi, cậu thấy ổn không?', 'wink')],
+        off: [L('Tháo món đồ này ra nhẹ nhõm hẳn~', 'happy'), L('Cất món đồ này đi, trông vẫn gọn gàng mà.', 'happy')]
       },
       succubus: {
-        on: [L('{label} của bộ Succubus lên rồi, càng thêm phần táo bạo nha~', 'smug'), L('Ồ, {label} phe phẩy trông ngầu ghê!', 'starry')],
-        off: [L('Bỏ {label} ra rồi, bớt nóng bỏng đi một chút... mà cậu đừng nhìn lâu quá nha.', 'wink')]
+        on: [L('Món đồ của bộ Succubus lên rồi, càng thêm phần táo bạo nha~', 'smug'), L('Ồ, món đồ này trông ngầu ghê!', 'starry')],
+        off: [L('Bỏ món đồ này ra rồi, bớt nóng bỏng đi một chút... mà cậu đừng nhìn lâu quá nha.', 'wink')]
       },
       undead: {
-        on: [L('{label} của bộ Undead lên rồi, huyền bí hơn hẳn~', 'starry'), L('Mặc {label} vào là có cảm giác cổ trang ghê.', 'happy')],
-        off: [L('Cất {label} đi cho gọn nha.', 'happy')]
+        on: [L('Món đồ của bộ Undead lên rồi, huyền bí hơn hẳn~', 'starry'), L('Mặc món đồ này vào là có cảm giác cổ trang ghê.', 'happy')],
+        off: [L('Cất món đồ này đi cho gọn nha.', 'happy')]
       },
       phoenix: {
-        on: [L('{label} của bộ Phoenix lên rồi, nhẹ nhàng mà nổi bật ghê~', 'happy'), L('Thêm {label} vào là mình thấy như có nắng ban mai vậy!', 'starry')],
-        off: [L('Bỏ {label} ra cho thoáng nhé.', 'happy')]
+        on: [L('Món đồ của bộ Phoenix lên rồi, nhẹ nhàng mà nổi bật ghê~', 'happy'), L('Thêm món đồ này vào là mình thấy như có nắng ban mai vậy!', 'starry')],
+        off: [L('Bỏ món đồ này ra cho thoáng nhé.', 'happy')]
       }
     },
     evanescia: {
       lunar: {
-        on: [L('{label} của Lunar Blossom lên rồi, càng thêm nét dịu dàng dưới trăng.', 'happy'), L('Thêm {label} vào, tôi thấy mình như được ánh trăng nâng đỡ vậy.', 'wink')],
-        off: [L('Cất {label} đi nhé, gọn gàng hơn rồi.', 'happy')]
+        on: [L('Món đồ của Lunar Blossom lên rồi, càng thêm nét dịu dàng dưới trăng.', 'happy'), L('Thêm món đồ này vào, tôi thấy mình như được ánh trăng nâng đỡ vậy.', 'wink')],
+        off: [L('Cất món đồ này đi nhé, gọn gàng hơn rồi.', 'happy')]
       },
       lingerie: {
-        on: [L('{label} của bộ Lingerie lên rồi... trông thật riêng tư, tôi hơi ngại.', 'shy'), L('Thêm {label} ren vào là dịu dàng hẳn ra.', 'happy')],
-        off: [L('Tháo {label} ra nhé, thoải mái hơn rồi.', 'happy')]
+        on: [L('Món đồ của bộ Lingerie lên rồi... trông thật riêng tư, tôi hơi ngại.', 'shy'), L('Thêm món đồ ren này vào là dịu dàng hẳn ra.', 'happy')],
+        off: [L('Tháo món đồ này ra nhé, thoải mái hơn rồi.', 'happy')]
       }
     }
   };
@@ -1790,6 +1790,62 @@
   var exposureLinesCache = null;
   var lastOutfitEventAt = 0;
 
+  // ───────────────────────── Ẩn đồ tạm thời (không kích hoạt phản ứng) ─────────────────────────
+  // Khi game ẩn tạm đồ lót (vd lúc vắt Sữa Hanabi) các mảnh đó vẫn được tính là
+  // ĐANG MẶC trong mọi phép tính lộ hàng / nhắc nhở, đồng thời mọi thay đổi
+  // trang phục trong lúc ẩn đều bị bỏ qua: không thoại, không cử chỉ che ngực /
+  // che chỗ hiểm, không hẹn giờ nhắc khéo.
+  var tempConceal = { active: false, pieces: [], startedAt: 0 };
+
+  function effectivePiecesFor(st, fam) {
+    var pcs = (st && st.pieces && st.pieces[fam]) || {};
+    if (!tempConceal.active || !tempConceal.pieces || !tempConceal.pieces.length) return pcs;
+    var copy = null;
+    for (var i = 0; i < tempConceal.pieces.length; i++) {
+      var it = tempConceal.pieces[i];
+      if (!it || it.family !== fam || it.wasOn === false) continue;
+      if (!copy) {
+        copy = {};
+        for (var k in pcs) if (Object.prototype.hasOwnProperty.call(pcs, k)) copy[k] = pcs[k];
+      }
+      copy[it.piece] = true;
+    }
+    return copy || pcs;
+  }
+
+  function getTempConceal() {
+    return {
+      active: !!tempConceal.active,
+      startedAt: tempConceal.startedAt || 0,
+      pieces: (tempConceal.pieces || []).map(function (x) {
+        return { family: x.family || '', piece: x.piece, wasOn: x.wasOn !== false };
+      })
+    };
+  }
+
+  function beginTempConceal(items) {
+    var list = [];
+    (items || []).forEach(function (it) {
+      if (it && it.piece) list.push({ family: it.family || '', piece: String(it.piece), wasOn: it.wasOn !== false });
+    });
+    tempConceal.active = true;
+    tempConceal.pieces = list;
+    tempConceal.startedAt = Date.now();
+    // Tạm dừng đồng hồ nhắc khéo trong lúc ẩn đồ (giữ nguyên số lần đã nhắc).
+    if (reminder.timer) clearReminderTimer();
+    return getTempConceal();
+  }
+
+  function endTempConceal() {
+    if (!tempConceal.active) return getTempConceal();
+    tempConceal.active = false;
+    tempConceal.pieces = [];
+    tempConceal.startedAt = 0;
+    // Trở lại nhịp nhắc khéo nếu Sparkle thật sự đang thiếu đồ lót.
+    try { syncReminder(null); } catch (e) { /* bỏ qua */ }
+    return getTempConceal();
+  }
+
   // Trạng thái hở hang của Sparkle theo từng bộ trang phục (khớp với
   // computeCoverExposure() trong mmd_controller.js):
   //   • khỏa thân            → che ngực + che bụng dưới (cả hai)
@@ -1811,7 +1867,7 @@
       var fam = st.family || 'default';
       res.family = fam;
       res.outfit = st.outfit || '';
-      var pcs = (st.pieces && st.pieces[fam]) || {};
+      var pcs = effectivePiecesFor(st, fam);
       var chest = false, womb = false, pantiesOff = false;
       if (st.outfit === 'nude' || fam === 'nude') {
         chest = true; womb = true; pantiesOff = true;
@@ -1949,6 +2005,7 @@
   function applyExposureCover(ex) {
     var api = window.sparkleMMD;
     if (!api || typeof api.playCoverGesture !== 'function') return null;
+    if (tempConceal.active) return null;
     if (!ex || !ex.active || !ex.mode) return null;
     try {
       return api.playCoverGesture({ mode: ex.mode, auto: true, reason: 'exposure' });
@@ -1960,6 +2017,7 @@
   function startFaceCoverShield() {
     var api = window.sparkleMMD;
     if (!api || typeof api.startFaceCover !== 'function') return null;
+    if (tempConceal.active) return null;
     try { return api.startFaceCover({ minMs: 1500, holdMs: 2400, maxMs: 14000 }); } catch (e) { return null; }
   }
 
@@ -2038,6 +2096,7 @@
     exposureFallbackTimer = setTimeout(function () {
       exposureFallbackTimer = null;
       if (seq !== exposureFlowSeq) return;
+      if (tempConceal.active) return;
       if (exposureLineSeen || speechBusyNow()) return;
       var exNow = sparkleExposureState();
       if (!exNow.active) return;
@@ -2050,11 +2109,36 @@
     }, 450);
   }
 
+  // Đang có ván Đoán Tay chơi dở? Trong lúc chơi phải để nhân vật chơi hết ván
+  // hiện tại rồi mới che lại (không bật tư thế che giữa chừng làm vướng VMD).
+  function guessRoundBusyNow() {
+    try {
+      var gh = window.sparkleGuessHand;
+      if (!gh) return false;
+      if (typeof gh.isBusy === 'function') return !!gh.isBusy();
+      if (typeof gh.getState === 'function') {
+        var st = gh.getState();
+        return !!(st && (st.busy || st.phase !== 'idle'));
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function fireCoverGestureIfExposed() {
     coverTimer = null;
     if (!coverPending) return;
+    // Đang ẩn đồ tạm thời (vắt Sữa Hanabi) → hoãn lại, không kích hoạt che.
+    if (tempConceal.active) {
+      coverTimer = setTimeout(fireCoverGestureIfExposed, 250);
+      return;
+    }
     var ex = sparkleExposureState();
     if (!ex.active) { coverPending = false; clearCoverTimers(); stopFaceCoverShield(); return; }
+    // Ván Đoán Tay đang chơi → hoãn lại, thử lại sau cho đến khi ván kết thúc.
+    if (guessRoundBusyNow()) {
+      coverTimer = setTimeout(fireCoverGestureIfExposed, 250);
+      return;
+    }
     if (pendingPayload || pendingTimer) {
       // Một câu phản ứng khác đang chờ đọc: hẹn lại ngắn thay vì bỏ mất cử chỉ.
       coverTimer = setTimeout(fireCoverGestureIfExposed, 250);
@@ -2100,11 +2184,18 @@
     lastExposureKey = key;
     coverPending = true;
     stopExposureCover(ex); // đổi trạng thái (vd cả hai → chỉ ngực) thì hạ tay không cần thiết
-    applyExposureCover(ex);
+    var guessBusy = guessRoundBusyNow();
+    if (guessBusy) {
+      // Đang chơi Đoán Tay: hoãn che lại đến khi ván hiện tại kết thúc.
+      if (coverTimer) { clearTimeout(coverTimer); coverTimer = null; }
+      coverTimer = setTimeout(fireCoverGestureIfExposed, 250);
+    } else {
+      applyExposureCover(ex);
+    }
     if (changed) {
       exposureFlowAt = Date.now();
       exposureLineSeen = false;
-      startFaceCoverShield();
+      if (!guessBusy) startFaceCoverShield();
       armExposureSpeechFallback();
     }
   }
@@ -2271,7 +2362,7 @@
     try { st = panel.getState(); } catch (e) { return null; }
     if (!st) return null;
     var fam = st.family || 'default';
-    var pcs = (st.pieces && st.pieces[fam]) || {};
+    var pcs = effectivePiecesFor(st, fam);
     var uncovered = false;
     if (st.outfit === 'nude') {
       uncovered = true;
@@ -2310,10 +2401,16 @@
   // Mini-game đang có ván chơi dở (Kéo – Búa – Bao / Đoán Tay) → không chen lời nhắc / idle.
   function miniGameBusy() {
     try {
+      if (window.sparkleWager && typeof window.sparkleWager.isBlockingAutoChat === 'function' && window.sparkleWager.isBlockingAutoChat()) return true;
+    } catch (_) {}
+    try {
       if (window.sparkleRPS && typeof window.sparkleRPS.isBlockingAutoChat === 'function' && window.sparkleRPS.isBlockingAutoChat()) return true;
     } catch (_) {}
     try {
       if (window.sparkleGuessHand && typeof window.sparkleGuessHand.isBlockingAutoChat === 'function' && window.sparkleGuessHand.isBlockingAutoChat()) return true;
+    } catch (_) {}
+    try {
+      if (window.sparkleFools && typeof window.sparkleFools.isBlockingAutoChat === 'function' && window.sparkleFools.isBlockingAutoChat()) return true;
     } catch (_) {}
     return false;
   }
@@ -2341,6 +2438,7 @@
   }
 
   function fireReminder() {
+    if (tempConceal.active) return null;
     var u = sparkleUndiesState();
     if (!u || !u.uncovered) return null;
     var picked = pickReminderItem();
@@ -2356,6 +2454,8 @@
   function onReminderTimer() {
     reminder.timer = null;
     reminder.nextAt = 0;
+    // Đang ẩn đồ tạm thời → treo nhắc khéo, không đếm thêm và không reset số lần.
+    if (tempConceal.active) return;
     var u = sparkleUndiesState();
     if (!u || !u.uncovered) { cancelReminder(); return; }
     if (reminderBusy()) {
@@ -2369,6 +2469,9 @@
   }
 
   function syncReminder(d) {
+    // Đang ẩn đồ tạm thời (vắt Sữa Hanabi) → tạm dừng đồng hồ nhắc khéo, giữ nguyên
+    // số lần đã nhắc; endTempConceal() sẽ gọi lại syncReminder(null) để chạy tiếp.
+    if (tempConceal.active) { clearReminderTimer(); return; }
     if (d) {
       if (d.kind === 'piece' && d.model === 'sparkle' && d.piece === 'OfudaSling') {
         reminder.ofudaExposed = d.on !== true;
@@ -2526,6 +2629,9 @@
     if (!d) return;
     // Chỉ phản ứng khi app đã sẵn sàng và panel đang dùng (tránh lúc boot/sync).
     if (!window.sparkleApp || typeof window.sparkleApp.sayLine !== 'function') return;
+    // Đang ẩn đồ tạm thời (vắt Sữa Hanabi): bỏ qua mọi thay đổi trang phục để
+    // không phát thoại / cử chỉ che ngực / che chỗ hiểm / nhắc khéo.
+    if (tempConceal.active) return;
     try {
       // Cập nhật trạng thái hở ngực TRƯỚC khi phát phản ứng để câu thoại vừa nói
       // biết mà hẹn cử chỉ che ngực ngay sau khi đọc xong.
@@ -2597,6 +2703,11 @@
     },
     isChestExposed: sparkleChestExposed,
     getExposureState: sparkleExposureState,
+    // Ẩn đồ tạm thời: mảnh được ẩn vẫn tính là đang mặc, mọi phản ứng / nhắc khéo
+    // / cử chỉ che bị treo cho tới khi endTempConceal() được gọi.
+    getTempConceal: getTempConceal,
+    beginTempConceal: beginTempConceal,
+    endTempConceal: endTempConceal,
     triggerWombCoverGesture: fireWombCoverGesture,
     getCoverGesturePending: function () {
       return { pending: coverPending, timerSet: !!coverTimer, fallbackSet: !!coverFallbackTimer };

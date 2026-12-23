@@ -1,0 +1,37 @@
+[package]
+name = "sparkle-rvc-rust"
+version = "0.1.0"
+edition = "2021"
+description = "100% Pure-Rust RVC v2 (Candle + SafeTensors + Dynamic ORT) proxy for VieNeu-TTS-Rust"
+
+[features]
+default = []
+cuda = ["candle-core/cuda", "candle-nn/cuda"]
+metal = ["candle-core/metal", "candle-nn/metal"]
+
+[dependencies]
+anyhow = "1.0"
+axum = { version = "0.7", default-features = false, features = ["http1", "json", "tokio"] }
+candle-core = "0.11"
+candle-nn = "0.11"
+half = { version = "2.4", features = ["bytemuck"] }
+hound = "3.5"
+memmap2 = "0.9"
+ort = { version = "2.0.0-rc.15", default-features = false, features = ["load-dynamic", "ndarray"] }
+ndarray = "0.16"
+rand = "0.8"
+rayon = "1.10"
+safetensors = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.40", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ureq = { version = "2", features = ["json"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

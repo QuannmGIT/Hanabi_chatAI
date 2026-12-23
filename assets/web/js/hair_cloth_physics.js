@@ -2649,8 +2649,15 @@
     return true;
   }
 
+  // UI controls always win over cloth/garment drag (never hijack button clicks).
+  var UI_CONTROL_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], .ui-interactive';
+  function isUiControlTarget(target) {
+    try { return !!(target && typeof target.closest === 'function' && target.closest(UI_CONTROL_SELECTOR)); } catch (_) { return false; }
+  }
+
   function onPointerDown(e) {
     if (!enabled || !runtime || !runtime.pointer || !e) return;
+    if (isUiControlTarget(e.target)) return;
     var rt = runtime;
     var canvas = rt.renderer && rt.renderer.domElement;
     if (!canvas || e.target !== canvas) return;

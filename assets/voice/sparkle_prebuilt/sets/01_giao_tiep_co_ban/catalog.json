@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "set": "01_giao_tiep_co_ban",
+  "set_name": "Giao tiếp cơ bản",
+  "description": "Lời chào, phản ứng nhân vật và câu mặc định khi mở ứng dụng",
+  "character": "Sparkle",
+  "sources": [
+    "characters_ui.js",
+    "characters.rs",
+    "characters.json"
+  ],
+  "note": "Catalog riêng của bộ giọng này. Render bằng: sparkle-rvc-rust --prerender --catalog <file> --out <folder>",
+  "count": 11,
+  "items": [
+    {
+      "text": "Hì hì, nhột quá đi~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Ơ kìa, cậu chạm vào mình à?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Cẩn thận không, mình trêu lại đấy nhé~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Mình luôn ở đây chơi cùng cậu mà!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Chào cậu~ Mình là Evanescia. Cùng mình ngắm hoa dưới ánh trăng nhé?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Hì, nhột quá~",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Ánh trăng hôm nay đẹp thật đấy.",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Cậu muốn xem bộ trang phục mới của mình không?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Đừng trêu mình nhiều quá nhé...",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters_ui.js",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Hì hì~ Sparkle đây! Cậu muốn trò chuyện hay chơi cùng mình không?",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters.rs",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    },
+    {
+      "text": "Đang buồn ngủ mà bị cậu gọi dậy rồi!",
+      "emotion": "happy",
+      "preset": "default_playful",
+      "source": "characters.rs",
+      "set": "01_giao_tiep_co_ban",
+      "set_name": "Giao tiếp cơ bản"
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "input_dir": "E:\\Sparkle\\2D\\SparkleRust\\Test\\Sparkle",
+  "total_scanned": 49,
+  "passed_count": 42,
+  "skipped_count": 7,
+  "generated_references": {
+    "main_48k": {
+      "path": "E:\\Sparkle\\2D\\SparkleRust\\assets\\voice\\sparkle_clone\\sparkle_ref_main_48k.wav",
+      "duration_s": 6.74,
+      "sources": [
+        "VO_JA_Archive_Sparkle_Max_Level_Reached.ogg",
+        "VO_JA_Sparkle_Battle_Begins_-_Weakness_Break_01.ogg"
+      ]
+    },
+    "main_24k": {
+      "path": "E:\\Sparkle\\2D\\SparkleRust\\assets\\voice\\sparkle_clone\\sparkle_ref_main_24k.wav",
+      "duration_s": 6.74,
+      "sources": [
+        "VO_JA_Archive_Sparkle_Max_Level_Reached.ogg",
+        "VO_JA_Sparkle_Battle_Begins_-_Weakness_Break_01.ogg"
+      ]
+    },
+    "alt_48k": {
+      "path": "E:\\Sparkle\\2D\\SparkleRust\\assets\\voice\\sparkle_clone\\sparkle_ref_alt_48k.wav",
+      "duration_s": 9.81,
+      "sources": [
+        "VO_JA_Sparkle_Enemy_Target_Found_01.ogg",
+        "VO_JA_Sparkle_Turn_Idling_01.ogg"
+      ]
+    }
+  },
+  "top_10_cleanest_clips": [
+    {
+      "file": "VO_JA_Archive_Sparkle_Max_Level_Reached.ogg",
+      "dur": 3.533,
+      "snr_db": 100.05,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.729,
+      "flatness": 0.172,
+      "score": 74.0
+    },
+    {
+      "file": "VO_JA_Sparkle_Battle_Begins_-_Weakness_Break_01.ogg",
+      "dur": 2.964,
+      "snr_db": 61.66,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.765,
+      "flatness": 0.1203,
+      "score": 74.0
+    },
+    {
+      "file": "VO_JA_Sparkle_Enemy_Target_Found_01.ogg",
+      "dur": 3.645,
+      "snr_db": 100.0,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.686,
+      "flatness": 0.1147,
+      "score": 73.72
+    },
+    {
+      "file": "VO_JA_Sparkle_Turn_Idling_01.ogg",
+      "dur": 5.921,
+      "snr_db": 100.07,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.612,
+      "flatness": 0.0989,
+      "score": 72.24
+    },
+    {
+      "file": "VO_JA_Sparkle_Successful_Puzzle-Solving_01.ogg",
+      "dur": 2.84,
+      "snr_db": 46.9,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.784,
+      "flatness": 0.2343,
+      "score": 68.78
+    },
+    {
+      "file": "VO_JA_Sparkle_Turn_Begins_01.ogg",
+      "dur": 2.928,
+      "snr_db": 82.38,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.725,
+      "flatness": 0.249,
+      "score": 68.12
+    },
+    {
+      "file": "VO_JA_Archive_Sparkle_Added_to_Team_With_Sparxie.ogg",
+      "dur": 10.65,
+      "snr_db": 99.14,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.746,
+      "flatness": 0.1565,
+      "score": 67.0
+    },
+    {
+      "file": "VO_JA_Sparkle_Ultimate_-_Activate_01.ogg",
+      "dur": 1.524,
+      "snr_db": 66.08,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.773,
+      "flatness": 0.1528,
+      "score": 67.0
+    },
+    {
+      "file": "VO_JA_Archive_Sparkle_14.ogg",
+      "dur": 12.389,
+      "snr_db": 57.7,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.757,
+      "flatness": 0.2028,
+      "score": 66.66
+    },
+    {
+      "file": "VO_JA_Archive_Sparkle_2.ogg",
+      "dur": 11.29,
+      "snr_db": 99.59,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.656,
+      "flatness": 0.0536,
+      "score": 66.11
+    }
+  ],
+  "skipped": [
+    {
+      "file": "VO_JA_Sparkle_Battle_Begins_-_Danger_Alert_01.ogg",
+      "reason": "low_quality",
+      "dur": 2.719,
+      "snr_db": 9.46,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.422,
+      "flatness": 0.206,
+      "score": 29.19
+    },
+    {
+      "file": "VO_JA_Sparkle_Battle_Won_01.ogg",
+      "reason": "low_quality",
+      "dur": 2.08,
+      "snr_db": 12.65,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.772,
+      "flatness": 0.1338,
+      "score": 31.65
+    },
+    {
+      "file": "VO_JA_Sparkle_Health_Recovery_01.ogg",
+      "reason": "low_quality",
+      "dur": 2.099,
+      "snr_db": 9.71,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.553,
+      "flatness": 0.1057,
+      "score": 25.77
+    },
+    {
+      "file": "VO_JA_Sparkle_Hit_by_Heavy_Attack_01.ogg",
+      "reason": "low_quality",
+      "dur": 1.258,
+      "snr_db": 13.59,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.863,
+      "flatness": 0.2592,
+      "score": 12.49
+    },
+    {
+      "file": "VO_JA_Sparkle_Hit_by_Light_Attack_01.ogg",
+      "reason": "low_quality",
+      "dur": 1.018,
+      "snr_db": -99.0,
+      "clip_ratio": 1.0,
+      "speech_ratio": 0.0,
+      "score": -999.0
+    },
+    {
+      "file": "VO_JA_Sparkle_Skill_02.ogg",
+      "reason": "low_quality",
+      "dur": 1.429,
+      "snr_db": 26.72,
+      "clip_ratio": 0.0,
+      "speech_ratio": 0.801,
+      "flatness": 0.1389,
+      "score": 32.72
+    },
+    {
+      "file": "VO_JA_Sparkle_Technique_01.ogg",
+      "reason": "low_quality",
+      "dur": 1.147,
+      "snr_db": -99.0,
+      "clip_ratio": 1.0,
+      "speech_ratio": 0.0,
+      "score": -999.0
+    }
+  ]
+}

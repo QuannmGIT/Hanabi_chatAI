@@ -21,6 +21,9 @@
   let micState = null;
   let micBusy = false;
   let healthPollTimer = null;
+// Updated by pollVoiceStatus(): true when sparkle-rvc-rust.exe + models are present on disk.
+let sparkleRvcReady = true;
+let sparkleRvcStatusTimer = null;
 
   // Hit-test state for Win32 click-through
   let lastIgnored = null;
@@ -67,6 +70,13 @@
     }, 160);
   }
 
+  // Interactive UI controls: global pointer handlers must never hijack them
+  // (no preventDefault / stopPropagation / setPointerCapture on buttons).
+  const UI_CONTROL_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], .ui-interactive';
+  function isUiControlTarget(target) {
+    try { return !!(target && typeof target.closest === 'function' && target.closest(UI_CONTROL_SELECTOR)); } catch (_) { return false; }
+  }
+
   function rectHit(el, x, y, pad = 0) {
     if (!el || el.classList.contains('hidden')) return false;
     const cs = window.getComputedStyle(el);
@@ -91,14 +101,29 @@
     const chat = document.getElementById('chat-shell');
     if (!chatHidden && rectHit(chat, x, y, 10)) return true;
 
-    // 3. Floating toolbar, quick interaction popup & subtitle pill
+    // 3. Floating toolbar, game frame, quick interaction popup & subtitle pill
     if (rectHit(document.getElementById('sparkle-toolbar'), x, y, 10)) return true;
+    // Khung trò chơi nhỏ (nút Kéo – Búa – Bao / Đoán Tay).
+    if (rectHit(document.getElementById('sparkle-game-frame'), x, y, 10)) return true;
+    // Đề nghị kèo cược (Thêm Cược): thiếu bước này Win32 coi vùng nút
+    // "Nhận kèo" / "Từ chối" là xuyên chuột → không bấm được.
+    if (rectHit(document.getElementById('wager-proposal'), x, y, 10)) return true;
     if (rectHit(document.getElementById('char-popup'), x, y, 8)) return true;
     if (rectHit(document.getElementById('action-panel'), x, y, 8)) return true;
     // Bảng Kéo – Búa – Bao (panel nổi + picker phần thưởng bên trong).
     if (rectHit(document.getElementById('rps-panel'), x, y, 8)) return true;
     // Bảng Đoán Tay (panel nổi + picker phần thưởng bên trong).
     if (rectHit(document.getElementById('guess-panel'), x, y, 8)) return true;
+    // Bảng Ly Rượu Của Kẻ Ngốc (panel nổi + picker phần thưởng bên trong).
+    if (rectHit(document.getElementById('fools-panel'), x, y, 8)) return true;
+    // Modal của Ly Rượu (Đổi luật / Lấy đồ / Trả đồ / Sữa Hanabi): thiếu bước này
+    // Win32 coi vùng nút modal là xuyên chuột → bấm không ăn.
+    const foolsModals = document.querySelectorAll('.fools-rule-modal:not(.hidden)');
+    for (const fm of foolsModals) {
+      if (rectHit(fm, x, y, 0)) return true;
+    }
+    // Nút nổi "Về giữa" của mô hình 3D (tạo động, display:none khi ẩn).
+    if (rectHit(document.getElementById('mmd-view-reset'), x, y, 8)) return true;
     if (rectHit(document.getElementById('subtitle-pill'), x, y, 6)) return true;
 
     // 3b. Bảng trang phục Sparkle (panel nổi + 2 nút "Trang phục" / chuyển 2D-3D)
@@ -119,22 +144,62 @@
 
   function updateToolbarVisibility(x, y) {
     const tb = document.getElementById('sparkle-toolbar');
+    const gf = document.getElementById('sparkle-game-frame');
     const av = activeAvatar();
     if (!tb || !av || !av.isVisible()) {
       if (tb) tb.classList.remove('visible');
+      if (gf) {
+        gf.classList.remove('visible');
+        gf.setAttribute('aria-hidden', 'true');
+      }
       return;
     }
     const r = av.getBoundsRect();
     if (!r) return;
 
-    const tbW = tb.offsetWidth || 310;
-    const tbLeft = Math.min(Math.max(r.left + r.width / 2 - tbW / 2, 12), Math.max(12, window.innerWidth - tbW - 12));
+    const padX = 12;
+    const tbW = tb.offsetWidth || 250;
+    const tbH = tb.offsetHeight || 42;
+    const tbLeft = Math.min(Math.max(r.left + r.width / 2 - tbW / 2, padX), Math.max(padX, window.innerWidth - tbW - padX));
     const tbTop = Math.max(12, r.top - 46);
     tb.style.left = `${Math.round(tbLeft)}px`;
     tb.style.top = `${Math.round(tbTop)}px`;
 
-    const nearChar = !!micState || micBusy || (x >= r.left - 36 && x <= r.right + 36 && y >= r.top - 62 && y <= r.bottom + 24);
+    // Khung trò chơi nhỏ nằm cạnh thanh tác vụ (ưu tiên bên phải, kế đến bên trái,
+    // cuối cùng mới xuống dưới) để không che mặt nhân vật.
+    let frameRect = null;
+    if (gf) {
+      const gfW = gf.offsetWidth || 250;
+      const gfH = gf.offsetHeight || 62;
+      let gfLeft = tbLeft + tbW + 8;
+      let gfTop = tbTop + Math.max(0, (tbH - gfH) / 2);
+      if (gfLeft + gfW > window.innerWidth - padX) {
+        const altLeft = tbLeft - 8 - gfW;
+        if (altLeft >= padX) {
+          gfLeft = altLeft;
+        } else {
+          gfLeft = Math.min(Math.max(tbLeft + (tbW - gfW) / 2, padX), Math.max(padX, window.innerWidth - gfW - padX));
+          gfTop = tbTop + tbH + 8;
+        }
+      }
+      gfTop = Math.min(Math.max(8, gfTop), Math.max(8, window.innerHeight - gfH - 8));
+      gf.style.left = `${Math.round(gfLeft)}px`;
+      gf.style.top = `${Math.round(gfTop)}px`;
+      frameRect = { left: gfLeft, top: gfTop, right: gfLeft + gfW, bottom: gfTop + gfH };
+    }
+
+    let overFrame = false;
+    if (frameRect) {
+      overFrame = x >= frameRect.left - 12 && x <= frameRect.right + 12 &&
+        y >= frameRect.top - 12 && y <= frameRect.bottom + 12;
+    }
+    const nearChar = !!micState || micBusy || overFrame ||
+      (x >= r.left - 36 && x <= r.right + 36 && y >= r.top - 62 && y <= r.bottom + 24);
     tb.classList.toggle('visible', nearChar);
+    if (gf) {
+      gf.classList.toggle('visible', nearChar);
+      gf.setAttribute('aria-hidden', nearChar ? 'false' : 'true');
+    }
   }
 
   // Called at 40Hz from Rust's Win32 GetCursorPos poller!
@@ -159,7 +224,10 @@
   // Dùng khi UI nổi (vd. bảng trang phục) vừa đổi kích thước/vị trí dưới con trỏ hiện tại.
   window.__sparkleRefreshIgnore = refreshIgnoreAtLastCursor;
 
-  window.addEventListener('pointerdown', () => { isPointerDown = true; sendIgnore(false); }, true);
+  window.addEventListener('pointerdown', (e) => {
+    if (isUiControlTarget(e && e.target)) return; // UI controls handle their own clicks
+    isPointerDown = true; sendIgnore(false);
+  }, true);
   window.addEventListener('pointerup', (e) => {
     isPointerDown = false;
     sendIgnore(!isInteractiveAt(e.clientX, e.clientY));
@@ -198,7 +266,7 @@
 
     let drag = null;
     header.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (e.button !== 0 || isUiControlTarget(e.target)) return;
       const r = shell.getBoundingClientRect();
       drag = { sx: e.clientX, sy: e.clientY, ol: r.left, ot: r.top, pid: e.pointerId };
       shell.classList.add('dragging');
@@ -673,6 +741,82 @@
     scheduleAudioCtxRelease();
   }
 
+  // Preview playback for the "Test giọng VieNeu-Rust" action: plays the returned WAV
+  // through an AnalyserNode so mouth lip-sync (a/i/u/e/o) can be verified visually.
+  let testPreviewAudio = null;
+  let testPreviewRaf = 0;
+  async function previewTestWav(base64) {
+    stopCurrentSpeech();
+    if (testPreviewAudio) { try { testPreviewAudio.pause(); } catch (_) {} testPreviewAudio = null; }
+    if (testPreviewRaf) { cancelAnimationFrame(testPreviewRaf); testPreviewRaf = 0; }
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+    const audio = new Audio(`data:audio/wav;base64,${base64}`);
+    audio.volume = config ? (config.voice_volume ?? 0.92) : 0.92;
+    testPreviewAudio = audio;
+    let analyser = null;
+    let timeData = null;
+    let freqData = null;
+    if (audioCtx) {
+      try {
+        const src = audioCtx.createMediaElementSource(audio);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.55;
+        timeData = new Uint8Array(analyser.frequencyBinCount);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        src.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch (_) {}
+    }
+    const fakeEntry = { id: 'vieneu-test', text: 'Test giọng VieNeu-Rust', speech: 'Test giọng VieNeu-Rust', speak: true };
+    const endPreview = () => {
+      if (testPreviewRaf) { cancelAnimationFrame(testPreviewRaf); testPreviewRaf = 0; }
+      avatarSetMouth(0, 0);
+      dispatchSpeechEvent('sparkle:speech-end', fakeEntry, { finished: true, tts: true, preview: true });
+      if (testPreviewAudio === audio) testPreviewAudio = null;
+    };
+    audio.addEventListener('ended', endPreview, { once: true });
+    audio.addEventListener('error', endPreview, { once: true });
+    dispatchSpeechEvent('sparkle:speech-start', fakeEntry, { tts: true, preview: true });
+    try { await audio.play(); } catch (_) { endPreview(); return; }
+    const lip = () => {
+      if (testPreviewAudio !== audio || audio.paused || audio.ended) {
+        avatarSetMouth(0, 0);
+        testPreviewRaf = 0;
+        return;
+      }
+      if (analyser && timeData) {
+        analyser.getByteTimeDomainData(timeData);
+        let sum = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const v = (timeData[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / timeData.length);
+        const open = Math.min(1, Math.max(0, (rms - 0.014) * 5.1));
+        let form = 0;
+        if (open > 0.025 && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          let lowBand = 0;
+          for (let b = 3; b <= 9 && b < freqData.length; b++) lowBand += freqData[b];
+          lowBand /= 7;
+          let highBand = 0;
+          for (let b = 12; b <= 34 && b < freqData.length; b++) highBand += freqData[b];
+          highBand /= 23;
+          const ratio = (highBand - lowBand * 0.72) / (highBand + lowBand + 1);
+          form = Math.min(0.92, Math.max(-0.88, ratio * 1.75 + 0.14));
+        }
+        avatarSetMouth(open, form);
+      }
+      testPreviewRaf = requestAnimationFrame(lip);
+    };
+    testPreviewRaf = requestAnimationFrame(lip);
+  }
+
   // ─────────────────────────── Sequential speech queue ───────────────────────────
   // Every spoken line (chat replies, outfit/extras reactions, reminders, auto-chat,
   // greetings, replays) goes through one FIFO queue. A line's subtitle, expression
@@ -682,6 +826,162 @@
   const speechQueue = [];
   let speechActive = null;
   let speechSeq = 0;
+
+  // ───────────────────── Prebuilt fixed-line voice assets ─────────────────────
+  // Every deterministic/non-chat line (greeting, outfit/extras reactions, local
+  // auto-chat, mini-game local fallbacks, wager fallbacks...) is pre-rendered offline
+  // by `sparkle-rvc-rust --prerender` (VieNeu-TTS-Rust -> Sparkle RVC v2 with
+  // f0 in [-2..0], index_rate=1.0, protect=0.0) into assets/voice/sparkle_prebuilt/.
+  // The speech queue plays those WAVs directly (zero /api/tts / RVC call); only
+  // dynamic chat/LLM lines fall through to the live `/api/tts` pipeline.
+  const PREBUILT_VOICE_BASE = '/assets/voice/sparkle_prebuilt';
+  let prebuiltManifest = null;
+  let prebuiltManifestPromise = null;
+  const prebuiltVoiceStats = {
+    hits: 0,
+    misses: 0,
+    lastKey: '',
+    lastFile: '',
+  };
+  // Disk cache for dynamic (chat/LLM) lines: consulted only after a prebuilt miss and
+  // before `/api/tts`, so repeated dynamic lines replay without spawning TTS/RVC.
+  const voiceCacheStats = {
+    lookups: 0,
+    hits: 0,
+    misses: 0,
+    lastKey: '',
+    lastFile: '',
+  };
+
+  function normalizePrebuiltKey(text) {
+    return String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  }
+
+  // FNV-1a 64-bit (must match `fnv1a64_hex` in sparkle-rvc-rust/src/main.rs).
+  function fnv1a64Hex(str) {
+    let h = 0xcbf29ce484222325n;
+    const prime = 0x100000001b3n;
+    const mask = 0xffffffffffffffffn;
+    const bytes = new TextEncoder().encode(String(str || ''));
+    for (let i = 0; i < bytes.length; i++) {
+      h ^= BigInt(bytes[i]);
+      h = (h * prime) & mask;
+    }
+    return h.toString(16).padStart(16, '0');
+  }
+
+  function ensurePrebuiltManifest() {
+    if (prebuiltManifest) return Promise.resolve(prebuiltManifest);
+    if (!prebuiltManifestPromise) {
+      prebuiltManifestPromise = fetch(PREBUILT_VOICE_BASE + '/manifest.json', { cache: 'no-store' })
+        .then((resp) => (resp && resp.ok ? resp.json() : null))
+        .then((data) => {
+          if (data && data.entries && typeof data.entries === 'object') {
+            prebuiltManifest = data;
+            return prebuiltManifest;
+          }
+          prebuiltManifestPromise = null;
+          return null;
+        })
+        .catch(() => {
+          prebuiltManifestPromise = null;
+          return null;
+        });
+    }
+    return prebuiltManifestPromise;
+  }
+
+  async function getPrebuiltEntry(speech) {
+    const manifest = await ensurePrebuiltManifest();
+    if (!manifest || !manifest.entries) {
+      prebuiltVoiceStats.misses++;
+      return null;
+    }
+    const key = fnv1a64Hex(normalizePrebuiltKey(speech));
+    const entry = manifest.entries[key];
+    if (!entry || !entry.file) {
+      prebuiltVoiceStats.misses++;
+      return null;
+    }
+    prebuiltVoiceStats.lastKey = key;
+    prebuiltVoiceStats.lastFile = entry.file;
+    return Object.assign({ key: key }, entry);
+  }
+
+  function getPrebuiltVoiceStatus() {
+    const packs = prebuiltManifest && Array.isArray(prebuiltManifest.packs)
+      ? prebuiltManifest.packs.map((p) => ({
+          id: p.id,
+          name: p.name,
+          count: p.count,
+          wav_dir: p.wav_dir,
+        }))
+      : [];
+    return {
+      loaded: !!prebuiltManifest,
+      entries: prebuiltManifest && prebuiltManifest.entries
+        ? Object.keys(prebuiltManifest.entries).length
+        : 0,
+      packs: packs,
+      packCount: packs.length,
+      hits: prebuiltVoiceStats.hits,
+      misses: prebuiltVoiceStats.misses,
+      lastKey: prebuiltVoiceStats.lastKey,
+      lastFile: prebuiltVoiceStats.lastFile,
+    };
+  }
+
+  async function lookupVoiceCache(speech, emotion) {
+    const text = String(speech == null ? '' : speech).trim();
+    if (!text) return null;
+    voiceCacheStats.lookups++;
+    try {
+      const body = { text: text };
+      if (emotion != null && String(emotion).trim()) body.emotion = String(emotion).trim();
+      const resp = await fetch('/api/voice-cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+      });
+      if (!resp || !resp.ok) {
+        voiceCacheStats.misses++;
+        return null;
+      }
+      const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+      if (!ct.includes('audio/')) {
+        voiceCacheStats.misses++;
+        return null;
+      }
+      const blob = await resp.blob();
+      if (!blob || blob.size < 100) {
+        voiceCacheStats.misses++;
+        return null;
+      }
+      const url = URL.createObjectURL(blob);
+      const key = resp.headers.get('x-voice-cache-key') || '';
+      const sr = Number(resp.headers.get('x-sample-rate')) || 48000;
+      voiceCacheStats.hits++;
+      voiceCacheStats.lastKey = key;
+      voiceCacheStats.lastFile = 'voice_cache/' + key + '.wav';
+      return { key: key, url: url, sample_rate: sr, cached: true };
+    } catch (_) {
+      voiceCacheStats.misses++;
+      return null;
+    }
+  }
+
+  function getVoiceCacheStatus() {
+    return {
+      lookups: voiceCacheStats.lookups,
+      hits: voiceCacheStats.hits,
+      misses: voiceCacheStats.misses,
+      lastKey: voiceCacheStats.lastKey,
+      lastFile: voiceCacheStats.lastFile,
+    };
+  }
+
+  ensurePrebuiltManifest().catch(() => {});
 
   function estimateSpeechMs(text) {
     const len = String(text || '').replace(/\s+/g, ' ').trim().length;
@@ -701,6 +1001,8 @@
       expression: entry.expression || null,
       queuedAt: entry.queuedAt,
       startedAt: entry.startedAt || 0,
+      prebuilt: !!entry._prebuilt,
+      cached: !!entry._cachedVoice,
     };
   }
 
@@ -760,15 +1062,22 @@
     stopLipSync();
     const audio = entry._audio;
     const url = entry._url;
-    const hadAudio = !!audio && !(audio.ended || audio.paused);
+    const mediaCleanup = entry._mediaCleanup;
+    const hadAudio = (!!audio && !(audio.ended || audio.paused)) || !!entry._streamPlaying;
     entry._audio = null;
     entry._url = null;
+    entry._mediaCleanup = null;
+    entry._streamPlaying = false;
     if (audio) { try { audio.pause(); } catch (_) {} }
+    if (typeof mediaCleanup === 'function') { try { mediaCleanup(); } catch (_) {} }
     if (currentAudio === audio) currentAudio = null;
     if (currentAudioUrl === url) currentAudioUrl = null;
     revokeAudioUrl(url);
     avatarSetMouth(0, 0);
-    if (hadAudio && notifyBackend) notifySpeechEnded();
+    if (hadAudio) {
+      if (entry._prebuilt || entry._cachedVoice) scheduleAudioCtxRelease();
+      else if (notifyBackend) notifySpeechEnded();
+    }
     return true;
   }
 
@@ -810,29 +1119,43 @@
   async function runSpeechEntry(entry) {
     let finished = false;
     let fallbackTimer = null;
+    let abortExtra = null;
     const entryWillVoice = entry.speak !== false && voicePlaybackEnabled();
     const clearFallback = () => {
       if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
     };
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearFallback();
+    const cleanupMedia = () => {
       const audio = entry._audio;
       const url = entry._url;
-      const hadAudio = !!audio;
+      const cleanupNodes = entry._mediaCleanup;
       entry._audio = null;
       entry._url = null;
+      entry._mediaCleanup = null;
       if (audio) { try { audio.pause(); } catch (_) {} }
+      if (typeof cleanupNodes === 'function') { try { cleanupNodes(); } catch (_) {} }
       if (currentAudio === audio) currentAudio = null;
       if (currentAudioUrl === url) currentAudioUrl = null;
       revokeAudioUrl(url);
       stopLipSync();
       avatarSetMouth(0, 0);
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearFallback();
+      const hadAudio = !!entry._audio || !!entry._hadStreamAudio || !!entry._streamPlaying;
+      if (typeof abortExtra === 'function') { try { abortExtra(); } catch (_) {} abortExtra = null; }
+      entry._streamPlaying = false;
+      cleanupMedia();
       if (speechActive === entry) {
         speechActive = null;
         dispatchSpeechEvent('sparkle:speech-end', entry, { finished: true, tts: entryWillVoice });
-        if (hadAudio) notifySpeechEnded();
+        if (hadAudio) {
+          // Prebuilt + disk-cached WAVs never call backend TTS/RVC, so they must not reset
+          // the server's speech/activity state (that would delay VRAM idle unload).
+          if (entry._prebuilt || entry._cachedVoice) scheduleAudioCtxRelease();
+          else notifySpeechEnded();
+        }
         try { if (typeof entry.onEnd === 'function') entry.onEnd(entry); } catch (_) {}
         setTimeout(pumpSpeechQueue, 0);
       }
@@ -840,6 +1163,9 @@
     entry._abort = () => {
       finished = true;
       clearFallback();
+      if (typeof abortExtra === 'function') { try { abortExtra(); } catch (_) {} abortExtra = null; }
+      entry._streamPlaying = false;
+      entry._hadStreamAudio = false;
     };
     const armFallback = (ms) => {
       clearFallback();
@@ -860,16 +1186,418 @@
     }
 
     clearTimeout(audioCtxIdleTimer);
-    try {
-      const resp = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: speech }),
-      });
+
+    // Emotion hint forwarded to `sparkle-rvc-rust` so it picks the matching preset
+    // (f0_up_key / index_rate / protect / vieneu_speed) from sparkle_voice_profile.json.
+    // Priority: inline [exp:Exp_XX_Name] tag → LLM emotion word → expression pose.
+    const resolveTtsEmotion = () => {
+      const parsed = parseExpTag(speech || entry.speech || entry.text || '');
+      if (parsed && parsed.tags && parsed.tags.length) return parsed.tags[0];
+      const rawEmo = String(entry.emotion || '').trim();
+      if (rawEmo) return rawEmo;
+      return String(entry.expression || '').trim();
+    };
+    const ttsEmotion = resolveTtsEmotion();
+    const ttsRequestBody = () => {
+      const body = { text: speech };
+      if (ttsEmotion) body.emotion = ttsEmotion;
+      return JSON.stringify(body);
+    };
+
+    // Real-time lip-sync via AnalyserNode: RMS drives mouth opening, band ratio drives
+    // rounded (o/ô/u) vs spread (a/e/ê/i) vowel shaping.
+    const startLipLoop = (analyser, timeData, freqData, audioEl) => {
+      const lipEntry = entry;
+      stopLipSync();
+      function lipLoop() {
+        if (speechActive !== lipEntry || finished) {
+          avatarSetMouth(0, 0);
+          lipSyncRaf = 0;
+          return;
+        }
+        if (audioEl && (currentAudio !== audioEl || audioEl.paused || audioEl.ended)) {
+          avatarSetMouth(0, 0);
+          lipSyncRaf = 0;
+          return;
+        }
+        if (analyser && timeData) {
+          analyser.getByteTimeDomainData(timeData);
+          let sum = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const v = (timeData[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / timeData.length);
+          const open = Math.min(1, Math.max(0, (rms - 0.014) * 5.1));
+          let form = 0;
+          if (open > 0.025 && freqData && analyser) {
+            analyser.getByteFrequencyData(freqData);
+            let lowBand = 0;
+            for (let b = 3; b <= 9 && b < freqData.length; b++) lowBand += freqData[b];
+            lowBand /= 7;
+            let highBand = 0;
+            for (let b = 12; b <= 34 && b < freqData.length; b++) highBand += freqData[b];
+            highBand /= 23;
+            const ratio = (highBand - lowBand * 0.72) / (highBand + lowBand + 1);
+            form = Math.min(0.92, Math.max(-0.88, ratio * 1.75 + 0.14));
+          }
+          avatarSetMouth(open, form);
+        }
+        lipSyncRaf = requestAnimationFrame(lipLoop);
+      }
+      lipSyncRaf = requestAnimationFrame(lipLoop);
+    };
+
+    // ── 1) Streaming PCM16 (s16le mono, chunked HTTP) scheduled via Web Audio ──
+    // Returns true when it handled playback (even partially), false when no audio
+    // was received yet so the caller can safely fall back to `/api/tts` WAV.
+    // ── 0) Local WAV playback (prebuilt fixed line or disk-cached dynamic line) ──
+    // Instant local playback with real-time lip-sync; never calls /api/tts.
+    const playLocalAudio = async (url, opts) => {
+      opts = opts || {};
+      if (!url) return false;
+      const isPrebuilt = !!opts.prebuilt;
+      const isCached = !!opts.cached;
+      const label = opts.label || (isPrebuilt ? 'prebuilt' : 'voice-cache');
+      clearTimeout(audioCtxIdleTimer);
+      const audio = new Audio(url);
+      audio.preload = 'auto';
+      audio.volume = config ? (config.voice_volume ?? 0.92) : 0.92;
+      entry._audio = audio;
+      entry._prebuilt = isPrebuilt;
+      entry._cachedVoice = isCached;
+      if (isCached) entry._url = url;
+      currentAudio = audio;
+
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {});
+      }
+      if (finished) {
+        try { audio.pause(); } catch (_) {}
+        if (entry._audio === audio) entry._audio = null;
+        if (currentAudio === audio) currentAudio = null;
+        return true;
+      }
+
+      let srcNode = null;
+      let analyser = null;
+      let timeData = null;
+      let freqData = null;
+      if (audioCtx) {
+        try {
+          srcNode = audioCtx.createMediaElementSource(audio);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.55;
+          timeData = new Uint8Array(analyser.frequencyBinCount);
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          srcNode.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          entry._mediaCleanup = () => {
+            try { if (srcNode) srcNode.disconnect(); } catch (_) {}
+            try { if (analyser) analyser.disconnect(); } catch (_) {}
+          };
+        } catch (_) {}
+      }
+
+      let playStarted = false;
+      let loadFailed = false;
+      const onEnded = () => { finish(); };
+      const onError = () => {
+        // A load/decode error before playback starts must not settle the queue line:
+        // let the caller fall back to the live `/api/tts` pipeline instead.
+        if (!playStarted) { loadFailed = true; return; }
+        finish();
+      };
+      audio.addEventListener('ended', onEnded, { once: true });
+      audio.addEventListener('error', onError, { once: true });
+
+      const armAudioFallback = () => {
+        if (finished) return;
+        const knownMs = Number(opts.durationMs) || 0;
+        const d = Number(audio.duration);
+        let ms = estimateSpeechMs(speech) + 6000;
+        if (knownMs > 100) ms = knownMs + 2500;
+        else if (isFinite(d) && d > 0.2) ms = d * 1000 + 2500;
+        armFallback(ms);
+      };
+      audio.addEventListener('loadedmetadata', armAudioFallback);
+      audio.addEventListener('durationchange', armAudioFallback);
+      armAudioFallback();
+
+      let playErr = null;
+      try {
+        await audio.play();
+      } catch (e) {
+        playErr = e;
+      }
+      if (finished) {
+        try { audio.pause(); } catch (_) {}
+        return true;
+      }
+      if (playErr || loadFailed) {
+        audio.removeEventListener('ended', onEnded);
+        audio.removeEventListener('error', onError);
+        clearFallback();
+        try { audio.pause(); } catch (_) {}
+        try { if (srcNode) srcNode.disconnect(); } catch (_) {}
+        try { if (analyser) analyser.disconnect(); } catch (_) {}
+        entry._mediaCleanup = null;
+        if (entry._audio === audio) entry._audio = null;
+        if (currentAudio === audio) currentAudio = null;
+        entry._prebuilt = false;
+        entry._cachedVoice = false;
+        if (isCached) {
+          if (entry._url === url) { revokeAudioUrl(url); entry._url = null; }
+          voiceCacheStats.hits = Math.max(0, voiceCacheStats.hits - 1);
+          voiceCacheStats.misses++;
+        }
+        if (isPrebuilt) {
+          prebuiltVoiceStats.hits = Math.max(0, prebuiltVoiceStats.hits - 1);
+          prebuiltVoiceStats.misses++;
+        }
+        stopLipSync();
+        avatarSetMouth(0, 0);
+        console.warn('Local voice playback failed, falling back to /api/tts:', label, playErr || 'media error');
+        return false;
+      }
+      playStarted = true;
+      if (audio.duration && isFinite(audio.duration)) armAudioFallback();
+      if (isPrebuilt) prebuiltVoiceStats.hits++;
+      entry._prebuilt = isPrebuilt;
+      entry._cachedVoice = isCached;
+      startLipLoop(analyser, timeData, freqData, audio);
+      return true;
+    };
+
+    const playStreamed = async () => {
+      if (config && config.vieneu_rust_streaming === false) return false;
+      // RVC v2 cần toàn bộ câu để phân tích F0/ContentVec → bỏ qua PCM streaming, đi thẳng WAV 48 kHz.
+      if (config && config.voice_engine === 'vieneu_rust' && config.sparkle_rvc_enabled !== false && sparkleRvcReady) return false;
+      const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const abortFetch = () => { try { if (controller) controller.abort(); } catch (_) {} };
+      // Abort the HTTP request immediately if speech is interrupted while waiting for headers
+      // (cold start / model load), so the engine stops synthesizing and the next line isn't delayed.
+      abortExtra = abortFetch;
+      let resp;
+      try {
+        resp = await fetch('/api/tts/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: ttsRequestBody(),
+          signal: controller ? controller.signal : undefined,
+        });
+      } catch (e) {
+        if (abortExtra === abortFetch) abortExtra = null;
+        if (finished) return true;
+        throw e;
+      }
+      if (finished) {
+        try { if (resp.body && resp.body.cancel) resp.body.cancel(); } catch (_) {}
+        try { if (controller) controller.abort(); } catch (_) {}
+        if (abortExtra === abortFetch) abortExtra = null;
+        return true;
+      }
+      if (!resp.ok || !resp.body || typeof resp.body.getReader !== 'function') {
+        try { if (resp.body && resp.body.cancel) resp.body.cancel(); } catch (_) {}
+        if (abortExtra === abortFetch) abortExtra = null;
+        return false;
+      }
+      // Chỉ chấp nhận stream PCM thật (Content-Type audio/* hoặc X-Format: pcm_s16le).
+      // Nếu server/proxy trả 200 kèm JSON/HTML (không phải audio), bỏ stream và fallback WAV.
+      const _ct = String(resp.headers.get('Content-Type') || '').toLowerCase();
+      const _xf = String(resp.headers.get('X-Format') || '').toLowerCase();
+      if (!(_ct.indexOf('audio/') === 0 || _xf.indexOf('pcm') === 0 || /pcm|s16le/.test(_ct))) {
+        try { if (resp.body && resp.body.cancel) resp.body.cancel(); } catch (_) {}
+        if (abortExtra === abortFetch) abortExtra = null;
+        return false;
+      }
+      const sr = Math.max(8000, parseInt(resp.headers.get('X-Sample-Rate') || '48000', 10) || 48000);
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) {
+          try { resp.body.cancel(); } catch (_) {}
+          try { if (controller) controller.abort(); } catch (_) {}
+          if (abortExtra === abortFetch) abortExtra = null;
+          return false;
+        }
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+      if (finished) {
+        try { await resp.body.cancel(); } catch (_) {}
+        try { if (controller) controller.abort(); } catch (_) {}
+        if (abortExtra === abortFetch) abortExtra = null;
+        return true;
+      }
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = config ? (config.voice_volume ?? 0.92) : 0.92;
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.55;
+      const timeData = new Uint8Array(analyser.frequencyBinCount);
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      gain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      // Lip-sync starts right away (streaming buffers arrive while this is running).
+      startLipLoop(analyser, timeData, freqData, null);
+
+      const reader = resp.body.getReader();
+      const sources = new Set();
+      let nextTime = 0;
+      let scheduledAny = false;
+      let streamClosed = false;
+      let carry = -1;
+      let pending = [];
+      let pendingLen = 0;
+      let totalSamples = 0;
+      // Hold the first ~40 ms so tiny leading chunks are scheduled as one clean buffer.
+      const firstFlushSamples = Math.max(1024, Math.round(sr * 0.04));
+
+      const stopStream = () => {
+        // reader.cancel() trả về Promise có thể reject (AbortError khi stream đã bị hủy)
+        // → luôn gắn .catch để không phát sinh unhandled rejection khi ngắt lời thoại.
+        try {
+          if (!streamClosed) {
+            const p = reader.cancel();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {}
+        streamClosed = true;
+        for (const s of sources) {
+          try { s.stop(); } catch (_) {}
+          try { s.disconnect(); } catch (_) {}
+        }
+        sources.clear();
+        try { gain.disconnect(); } catch (_) {}
+        try { analyser.disconnect(); } catch (_) {}
+      };
+      const cancelAll = () => {
+        try { if (controller) controller.abort(); } catch (_) {}
+        stopStream();
+      };
+      abortExtra = cancelAll;
+
+      const flush = (force) => {
+        if (finished || !pendingLen) return;
+        if (!force && !scheduledAny && pendingLen < firstFlushSamples) return;
+        const f32 = new Float32Array(pendingLen);
+        let off = 0;
+        for (const arr of pending) { f32.set(arr, off); off += arr.length; }
+        pending = [];
+        pendingLen = 0;
+        const buffer = audioCtx.createBuffer(1, f32.length, sr);
+        try { buffer.copyToChannel(f32, 0); } catch (_) { buffer.getChannelData(0).set(f32); }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(gain);
+        const now = audioCtx.currentTime;
+        if (!scheduledAny || nextTime < now + 0.02) nextTime = now + 0.055;
+        src.start(nextTime);
+        nextTime += buffer.duration;
+        scheduledAny = true;
+        entry._streamPlaying = true;
+        entry._hadStreamAudio = true;
+        sources.add(src);
+        src.onended = () => {
+          sources.delete(src);
+          try { src.disconnect(); } catch (_) {}
+          if (!finished && streamClosed && sources.size === 0) finish();
+        };
+      };
+      const queueRemainingMs = () => Math.max(0, nextTime - audioCtx.currentTime) * 1000 + 4000;
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (finished) break;
+          if (done) { streamClosed = true; break; }
+          if (!value || !value.length) continue;
+          let bytes = value;
+          if (carry >= 0) {
+            const merged = new Uint8Array(bytes.length + 1);
+            merged[0] = carry;
+            merged.set(bytes, 1);
+            bytes = merged;
+            carry = -1;
+          }
+          const usable = bytes.length & ~1;
+          if (usable < bytes.length) carry = bytes[bytes.length - 1];
+          if (usable < 2) continue;
+          const view = new DataView(bytes.buffer, bytes.byteOffset, usable);
+          const n = usable >> 1;
+          const f32 = new Float32Array(n);
+          for (let i = 0; i < n; i++) f32[i] = view.getInt16(i * 2, true) / 32768;
+          totalSamples += n;
+          pending.push(f32);
+          pendingLen += n;
+          flush(false);
+          // Safety net while network stream is still open.
+          armFallback(scheduledAny ? Math.max(8000, queueRemainingMs() + 6000) : estimateSpeechMs(speech) + 12000);
+        }
+        if (finished) return true;
+        if (totalSamples > 0) flush(true);
+      } catch (e) {
+        // Aborted by finish()/stop: never schedule late audio or finish again.
+        if (finished) return true;
+        console.warn('TTS stream read error:', e);
+        if (totalSamples > 0) {
+          try { flush(true); } catch (_) {}
+        }
+      }
+      if (!scheduledAny) {
+        try {
+          if (!streamClosed) {
+            const p = reader.cancel();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {}
+        try { if (controller) controller.abort(); } catch (_) {}
+        try { gain.disconnect(); } catch (_) {}
+        try { analyser.disconnect(); } catch (_) {}
+        stopLipSync();
+        avatarSetMouth(0, 0);
+        if (abortExtra === cancelAll || abortExtra === abortFetch) abortExtra = null;
+        return false; // No audio received yet → safely fall back to complete WAV.
+      }
+      streamClosed = true;
+      entry._hadStreamAudio = true;
+      if (sources.size === 0) { finish(); return true; }
+      armFallback(queueRemainingMs() + 6000);
+      startLipLoop(analyser, timeData, freqData, null);
+      return true;
+    };
+
+    // ── 2) Fallback: complete WAV from `/api/tts` + <audio> element ──
+    let batchAttempted = false;
+    const playBatch = async () => {
+      batchAttempted = true;
+      const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const abortBatch = () => { try { if (controller) controller.abort(); } catch (_) {} };
+      abortExtra = abortBatch;
+      let resp;
+      try {
+        resp = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: ttsRequestBody(),
+          signal: controller ? controller.signal : undefined,
+        });
+      } catch (e) {
+        if (abortExtra === abortBatch) abortExtra = null;
+        if (finished) return;
+        throw e;
+      }
       if (finished) return;
-      if (!resp.ok) { armFallback(700); return; }
+      if (!resp.ok) { abortExtra = null; armFallback(700); return; }
       const blob = await resp.blob();
       if (finished) return;
+      if (abortExtra === abortBatch) abortExtra = null;
       const url = URL.createObjectURL(blob);
       entry._url = url;
       currentAudioUrl = url;
@@ -902,43 +1630,11 @@
           freqData = new Uint8Array(analyser.frequencyBinCount);
           srcNode.connect(analyser);
           analyser.connect(audioCtx.destination);
+          entry._mediaCleanup = () => {
+            try { if (srcNode) srcNode.disconnect(); } catch (_) {}
+            try { if (analyser) analyser.disconnect(); } catch (_) {}
+          };
         } catch (_) {}
-      }
-
-      const lipEntry = entry;
-      function lipLoop() {
-        if (speechActive !== lipEntry || currentAudio !== audio || audio.paused || audio.ended) {
-          avatarSetMouth(0, 0);
-          lipSyncRaf = 0;
-          return;
-        }
-        if (analyser && timeData) {
-          analyser.getByteTimeDomainData(timeData);
-          let sum = 0;
-          for (let i = 0; i < timeData.length; i++) {
-            const v = (timeData[i] - 128) / 128;
-            sum += v * v;
-          }
-          const rms = Math.sqrt(sum / timeData.length);
-          const open = Math.min(1, Math.max(0, (rms - 0.014) * 5.1));
-
-          // Estimate vowel formants (rounded low-F2 'o/ô/u' vs spread high-F2 'a/e/ê/i')
-          let form = 0;
-          if (open > 0.025 && freqData && analyser) {
-            analyser.getByteFrequencyData(freqData);
-            let lowBand = 0;
-            for (let b = 3; b <= 9 && b < freqData.length; b++) lowBand += freqData[b];
-            lowBand /= 7;
-            let highBand = 0;
-            for (let b = 12; b <= 34 && b < freqData.length; b++) highBand += freqData[b];
-            highBand /= 23;
-            const ratio = (highBand - lowBand * 0.72) / (highBand + lowBand + 1);
-            form = Math.min(0.92, Math.max(-0.88, ratio * 1.75 + 0.14));
-          }
-
-          avatarSetMouth(open, form);
-        }
-        lipSyncRaf = requestAnimationFrame(lipLoop);
       }
 
       audio.addEventListener('ended', () => { finish(); }, { once: true });
@@ -961,11 +1657,49 @@
         return;
       }
       if (audio.duration && isFinite(audio.duration)) armAudioFallback();
-      stopLipSync();
-      lipSyncRaf = requestAnimationFrame(lipLoop);
+      startLipLoop(analyser, timeData, freqData, audio);
+    };
+
+    try {
+      const prebuiltEntry = await getPrebuiltEntry(speech);
+      if (finished) return;
+      if (prebuiltEntry) {
+        const file = String(prebuiltEntry.file || '').replace(/^\/+/, '');
+        const playedPrebuilt = await playLocalAudio(PREBUILT_VOICE_BASE + '/' + file, {
+          durationMs: prebuiltEntry.duration_ms,
+          prebuilt: true,
+          label: file,
+        });
+        if (finished || playedPrebuilt) return;
+      }
+      // Gate before live TTS: dynamic chat lines already rendered before are served
+      // from the bounded disk cache (no /api/tts call, no engine wake-up).
+      const cachedEntry = await lookupVoiceCache(speech, ttsEmotion);
+      if (finished) {
+        if (cachedEntry) revokeAudioUrl(cachedEntry.url);
+        return;
+      }
+      if (cachedEntry) {
+        const playedCached = await playLocalAudio(cachedEntry.url, {
+          cached: true,
+          label: 'voice_cache/' + cachedEntry.key + '.wav',
+        });
+        if (finished || playedCached) return;
+        if (entry._url === cachedEntry.url) entry._url = null;
+      }
+      const handled = await playStreamed();
+      if (finished || handled) return;
+      await playBatch();
     } catch (e) {
       console.warn('TTS play error:', e);
-      if (!finished) armFallback(700);
+      if (!finished) {
+        if (entry._url) { revokeAudioUrl(entry._url); entry._url = null; }
+        if (!batchAttempted) {
+          try { await playBatch(); } catch (_) { if (!finished) armFallback(700); }
+        } else {
+          armFallback(700);
+        }
+      }
     }
   }
 
@@ -1383,6 +2117,7 @@
           text: cleanReply,
           speech: speechScript,
           expression: expr,
+          emotion: data.emotion || expTag || expr || '',
           speak: true,
           onStart: function () {
             showSubtitle(cleanReply);
@@ -1465,34 +2200,72 @@
     try {
       const r = await fetch('/api/health');
       const h = await r.json();
+      sparkleRvcReady = h.sparkle_rvc_ready !== false;
       if (badge) {
-        const eng = h.voice_engine || 'vieneu_maianh_rvc';
-        const vname = (h.vieneu_voice || 'Mai Anh').startsWith('Sparkle') ? 'Mai Anh' : (h.vieneu_voice || 'Mai Anh');
-        const rvcLabel = 'HSRJP';
+        const eng = h.voice_engine || 'vieneu_rust';
+        const vname = h.vieneu_rust_voice || h.vieneu_voice || 'sparkle';
+        const vs = h.vieneu_status || {};
+        const backend = vs.backend || h.vieneu_rust_backend || 'candle_cpu';
+        const sr = vs.sample_rate || (String(backend).includes('Nano') ? 24000 : 48000);
         badge.title = '';
-        if (eng === 'vieneu_maianh' && h.vieneu_ready) {
-          badge.textContent = '48kHz ✓';
-          badge.title = `${vname} 48 kHz (VieNeu)`;
-          badge.classList.add('ready');
-          return;
-        }
-        if (eng === 'vieneu_maianh_rvc' && h.vieneu_ready) {
-          badge.textContent = `RVC ${rvcLabel} ✓`;
-          badge.title = `${vname} → Sparkle ${rvcLabel}`;
-          badge.classList.add('ready');
-          return;
-        }
-        if (eng === 'piper_rvc') {
-          badge.textContent = `Piper→${rvcLabel} ✓`;
-          badge.title = `Piper → Sparkle ${rvcLabel}`;
-          badge.classList.add('ready');
-          return;
-        }
         badge.classList.remove('ready');
-        badge.textContent = 'Đang nạp...';
+        if (!h.vieneu_ready) {
+          badge.textContent = 'Thiếu VieNeu';
+          badge.title = 'Không tìm thấy tools/vieneu/vieneu.exe hoặc thư mục models';
+        } else if (eng === 'vieneu_rust') {
+          const khz = Math.round(sr / 1000);
+          badge.textContent = vs.model_loaded ? `${khz}kHz ✓` : 'VieNeu sẵn sàng';
+          badge.title = `${vname} • ${backend} • ${vs.model_loaded ? 'model đã nạp' : 'model chưa nạp (tự nạp khi nói)'} • cổng ${vs.port || h.vieneu_rust_port || '—'}`;
+          badge.classList.add('ready');
+        } else if (!vs.last_error || vs.available !== false) {
+          badge.textContent = 'VieNeu-Rust ✓';
+          badge.title = `${vname} • ${backend}`;
+          badge.classList.add('ready');
+        }
+        if (badge.classList.contains('ready') && sparkleRvcReady && h.sparkle_rvc_enabled !== false) {
+          badge.title += ` • Sparkle RVC v2: ${h.sparkle_rvc_loaded ? 'đang nạp' : ((h.sparkle_rvc_status && h.sparkle_rvc_status.running) ? 'chờ nói' : 'chưa chạy')}`;
+        }
       }
+      if (badge && badge.classList.contains('ready')) return;
     } catch (_) {}
-    healthPollTimer = setTimeout(pollVoiceStatus, 2500);
+    healthPollTimer = setTimeout(pollVoiceStatus, 3000);
+  }
+
+  // Populate the voice pickers (Settings + Character editor) from the v0.2.0 catalog.
+  async function loadVieneuVoices() {
+    try {
+      const r = await fetch('/api/vieneu/voices');
+      const data = await r.json();
+      if (!data || !Array.isArray(data.voices)) return;
+      const selects = [document.getElementById('cfg-vieneu-voice'), document.getElementById('ce-vieneu-voice')];
+      for (const sel of selects) {
+        if (!sel) continue;
+        const prev = sel.value;
+        sel.innerHTML = '';
+        for (const v of data.voices) {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          const kind = v.custom ? '🧬 ' : '';
+          const nanoOnly = (!v.custom && v.nano && data.backend === 'onnx_nano') ? ' • Nano' : '';
+          opt.textContent = `${kind}${v.name} — ${v.description}${nanoOnly}`;
+          sel.appendChild(opt);
+        }
+        if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
+      }
+      const hint = document.getElementById('cfg-vieneu-voice-hint');
+      if (hint) hint.textContent = `(${data.backend_label || data.backend || ''})`;
+      // Re-sync selection after options were rebuilt.
+      if (config) {
+        const cfgSel = document.getElementById('cfg-vieneu-voice');
+        if (cfgSel) {
+          let want = config.vieneu_rust_voice || config.vieneu_voice || 'sparkle';
+          if (want === 'sparkle_clone') want = 'sparkle';
+          if (Array.from(cfgSel.options).some((o) => o.value === want)) cfgSel.value = want;
+        }
+      }
+    } catch (e) {
+      console.warn('[Sparkle] loadVieneuVoices failed:', e);
+    }
   }
 
   // Modals: Memories & Settings
@@ -1527,29 +2300,90 @@
     }
   }
 
+  // Sparkle RVC v2 slider labels + sidecar status (Settings → Giọng nói & TTS).
+  function syncSparkleRvcSliderLabels() {
+    const f0El = document.getElementById('cfg-sparkle-rvc-f0');
+    const idxEl = document.getElementById('cfg-sparkle-rvc-index');
+    const protEl = document.getElementById('cfg-sparkle-rvc-protect');
+    const f0Lbl = document.getElementById('lbl-rvc-f0');
+    const idxLbl = document.getElementById('lbl-rvc-index');
+    const protLbl = document.getElementById('lbl-rvc-protect');
+    if (f0El && f0Lbl) {
+      const v = Math.round(parseFloat(f0El.value) || 0);
+      f0Lbl.textContent = v > 0 ? `+${v}` : `${v}`;
+    }
+    if (idxEl && idxLbl) idxLbl.textContent = (parseFloat(idxEl.value) || 0).toFixed(2);
+    if (protEl && protLbl) protLbl.textContent = (parseFloat(protEl.value) || 0).toFixed(2);
+  }
+
+  async function refreshSparkleRvcStatus() {
+    const el = document.getElementById('cfg-sparkle-rvc-status');
+    if (!el) return;
+    try {
+      const r = await fetch('/api/sparkle-rvc/status');
+      const d = await r.json();
+      const st = d.status || {};
+      if (!st.available) {
+        el.textContent = `✗ Không tìm thấy sparkle-rvc-rust.exe hoặc bộ mô hình (${st.last_error || 'thiếu tệp'}) — sẽ dùng VieNeu-TTS-Rust trực tiếp.`;
+        return;
+      }
+      const dev = st.device ? ` • thiết bị ${st.device}` : '';
+      const run = st.running
+        ? (st.model_loaded ? 'đang nạp trong bộ nhớ' : 'đang chạy (model chưa nạp)')
+        : 'chưa chạy (tự bật khi nói)';
+      const flags = `${st.safetensors_found ? '✓' : '✗'} safetensors • ${st.index_safetensors_found ? '✓' : '✗'} index • ${st.contentvec_onnx_found ? '✓' : '✗'} contentvec.onnx • ${st.rmvpe_onnx_found ? '✓' : '✗'} rmvpe.onnx`;
+      el.textContent = `${d.enabled === false ? '○ Đang tắt' : '● Đang bật'} • ${run}${dev} • cổng ${st.port || d.port || 8010} • tự giải phóng VRAM sau ${st.idle_unload_seconds ?? 30}s • ${flags}${st.last_error ? ` • lỗi: ${st.last_error}` : ''}`;
+    } catch (e) {
+      el.textContent = `Không đọc được trạng thái Sparkle RVC: ${e.message || e}`;
+    }
+  }
+
   function fillSettingsForm() {
     if (!config) return;
     document.getElementById('cfg-base-url').value = config.api_base_url || '';
     document.getElementById('cfg-api-key').value = '';
     document.getElementById('cfg-key-hint').textContent = config.has_api_key ? `(Đã lưu: ${config.api_key_masked})` : '(Chưa có key)';
     document.getElementById('cfg-model').value = config.model || '';
-    document.getElementById('cfg-voice-engine').value = config.voice_engine || 'vieneu_maianh_rvc';
+    const setField = (id, value) => { const el = document.getElementById(id); if (el) el.value = value; };
+    const setCheck = (id, value) => { const el = document.getElementById(id); if (el) el.checked = !!value; };
+    setField('cfg-voice-engine', 'vieneu_rust');
+    setField('cfg-vieneu-backend', config.vieneu_rust_backend || 'candle_cpu');
     const vieneuSel = document.getElementById('cfg-vieneu-voice');
-    const vieneuName = (config.vieneu_voice && !String(config.vieneu_voice).startsWith('Sparkle')) ? config.vieneu_voice : 'Mai Anh';
-    if (vieneuSel) vieneuSel.value = vieneuSel.querySelector(`option[value="${CSS.escape(vieneuName)}"]`) ? vieneuName : 'Mai Anh';
-    const rvcEl = document.getElementById('cfg-rvc-voice');
-    if (rvcEl) rvcEl.value = 'sparkle_hsr_jp';
-    document.getElementById('cfg-voice-enabled').checked = !!config.voice_enabled;
-    const prosodyEl = document.getElementById('cfg-ai-prosody');
-    if (prosodyEl) prosodyEl.checked = config.ai_prosody_enabled !== false;
-    const shotSaveEl = document.getElementById('cfg-screenshot-save');
-    if (shotSaveEl) shotSaveEl.checked = !!config.screenshot_save_local;
+    const vieneuName = config.vieneu_rust_voice || config.vieneu_voice || 'sparkle';
+    if (vieneuSel) {
+      const exists = vieneuSel.querySelector(`option[value="${CSS.escape(vieneuName)}"]`);
+      if (exists) vieneuSel.value = vieneuName;
+    }
+    setCheck('cfg-voice-enabled', config.voice_enabled);
+    setCheck('cfg-ai-prosody', config.ai_prosody_enabled !== false);
+    setCheck('cfg-screenshot-save', config.screenshot_save_local);
+    setCheck('cfg-vieneu-streaming', config.vieneu_rust_streaming !== false);
+    setCheck('cfg-vieneu-clone-enabled', config.vieneu_clone_enabled !== false);
     document.getElementById('cfg-voice-vol').value = config.voice_volume ?? 0.92;
     document.getElementById('lbl-vol').textContent = `${Math.round((config.voice_volume ?? 0.92) * 100)}%`;
-    document.getElementById('cfg-f0').value = config.f0_up_key ?? 1.4;
-    document.getElementById('cfg-speed').value = config.piper_length_scale ?? 1.12;
+    setField('cfg-vieneu-speed', config.vieneu_rust_speed ?? 1.0);
+    setField('cfg-vieneu-temp', config.vieneu_rust_temperature ?? 0.8);
+    setField('cfg-vieneu-topk', config.vieneu_rust_top_k ?? 25);
+    setField('cfg-vieneu-topp', config.vieneu_rust_top_p ?? 0.95);
+    setField('cfg-vieneu-rep', config.vieneu_rust_repetition_penalty ?? 1.2);
+    setField('cfg-vieneu-port', config.vieneu_rust_port ?? 18080);
+    const cloneVoiceId = config.vieneu_clone_voice_id === 'sparkle_clone' ? 'sparkle' : (config.vieneu_clone_voice_id || 'sparkle');
+    const builtinCloneRefs = {
+      sparkle: 'assets/voice/sparkle_clone/sparkle_ref_main_48k.wav',
+      sparkle_alt: 'assets/voice/sparkle_clone/sparkle_ref_alt_48k.wav',
+    };
+    setField('cfg-vieneu-clone-id', cloneVoiceId);
+    setField('cfg-vieneu-clone-ref', builtinCloneRefs[cloneVoiceId] || config.vieneu_clone_ref_path || builtinCloneRefs.sparkle);
     const aiUnloadEl = document.getElementById('cfg-ai-unload');
     if (aiUnloadEl) aiUnloadEl.value = config.ai_unload_seconds ?? 30;
+    // Sparkle RVC v2 controls (defaults from sparkle_voice_profile.json → default_playful).
+    setCheck('cfg-sparkle-rvc-enabled', config.sparkle_rvc_enabled !== false);
+    setField('cfg-sparkle-rvc-f0', String(Math.round(config.sparkle_rvc_f0_up_key ?? -1)));
+    setField('cfg-sparkle-rvc-index', String(config.sparkle_rvc_index_rate ?? 1));
+    setField('cfg-sparkle-rvc-protect', String(config.sparkle_rvc_protect ?? 0));
+    syncSparkleRvcSliderLabels();
+    refreshSparkleRvcStatus();
+    loadVieneuVoices();
     const physicsEl = document.getElementById('cfg-hair-cloth-physics');
     const physicsAPI = window.SparkleHairClothPhysics;
     if (physicsEl) {
@@ -1586,6 +2420,9 @@
         try { physicsAPI.syncBoundControls(); } catch (_) {}
       }
     }
+    try {
+      if (window.sparkleWager && typeof window.sparkleWager.refreshUi === 'function') window.sparkleWager.refreshUi();
+    } catch (_) {}
     document.getElementById('cfg-save-status').textContent = '';
   }
 
@@ -1603,6 +2440,10 @@
     if (target === 'settings') {
       fillSettingsForm();
       refreshMemoriesList();
+      // Kèo cược lớn ("Thêm Cược"): đồng bộ toggle / chế độ nhân đôi / trạng thái.
+      try {
+        if (window.sparkleWager && typeof window.sparkleWager.refreshUi === 'function') window.sparkleWager.refreshUi();
+      } catch (_) {}
       try {
         if (window.sparkleExpressions) {
           if (typeof window.sparkleExpressions.initUi === 'function') window.sparkleExpressions.initUi();
@@ -1641,6 +2482,7 @@
       speech,
       speak: opts.speak !== false,
       expression: expression || null,
+      emotion: opts.emotion || expTag || '',
       onStart: function () {
         const av = activeAvatar();
         if (av) {
@@ -1766,6 +2608,163 @@
       document.getElementById('lbl-vol').textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
     });
 
+    // VieNeu-Rust quick test: cold start + streaming TTFA + clarity + lip-sync preview.
+    const btnVieneuTest = document.getElementById('btn-vieneu-test');
+    const vieneuTestStatus = document.getElementById('cfg-vieneu-test-status');
+    if (btnVieneuTest) btnVieneuTest.addEventListener('click', async () => {
+      if (btnVieneuTest.disabled) return;
+      btnVieneuTest.disabled = true;
+      const t0 = performance.now();
+      if (vieneuTestStatus) vieneuTestStatus.textContent = '⏳ Đang khởi động VieNeu-Rust và tổng hợp câu thử giọng...';
+      try {
+        const textEl = document.getElementById('cfg-vieneu-test-text');
+        const text = textEl && textEl.value.trim() ? textEl.value.trim() : undefined;
+        const resp = await fetch('/api/vieneu/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(text ? { text } : {}),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        const wall = Math.round(performance.now() - t0);
+        const khz = Math.round((data.sample_rate || 48000) / 1000);
+        const msg = `✓ ${data.voice} • ${data.backend} • ${khz} kHz • khởi động nguội ${data.cold_start_ms} ms • TTFA ${data.ttfa_ms} ms • thời lượng ${data.duration_ms} ms • tổng ${data.total_ms} ms (client ${wall} ms)${data.clone_fallback ? ' • ⚠ clone lỗi, tạm dùng mai_anh' : ''}`;
+        if (vieneuTestStatus) vieneuTestStatus.textContent = msg;
+        if (data.wav_base64) await previewTestWav(data.wav_base64);
+        pollVoiceStatus();
+      } catch (e) {
+        if (vieneuTestStatus) vieneuTestStatus.textContent = `✗ Test thất bại: ${e.message || e}`;
+      } finally {
+        btnVieneuTest.disabled = false;
+      }
+    });
+
+    // Built-in clone profiles ↔ selector: choosing `sparkle` / `sparkle_alt` keeps the clone
+    // id + reference WAV fields in sync so "Nhân bản / nạp lại" re-encodes the selected sample.
+    const vieneuVoiceSel = document.getElementById('cfg-vieneu-voice');
+    if (vieneuVoiceSel && !vieneuVoiceSel.dataset.spxCloneSyncBound) {
+      vieneuVoiceSel.dataset.spxCloneSyncBound = '1';
+      vieneuVoiceSel.addEventListener('change', () => {
+        const builtinRefs = {
+          sparkle: 'assets/voice/sparkle_clone/sparkle_ref_main_48k.wav',
+          sparkle_alt: 'assets/voice/sparkle_clone/sparkle_ref_alt_48k.wav',
+        };
+        const ref = builtinRefs[vieneuVoiceSel.value];
+        if (!ref) return;
+        const idEl = document.getElementById('cfg-vieneu-clone-id');
+        const refEl = document.getElementById('cfg-vieneu-clone-ref');
+        if (idEl) idEl.value = vieneuVoiceSel.value;
+        if (refEl) refEl.value = ref;
+      });
+    }
+
+    const btnVieneuClone = document.getElementById('btn-vieneu-clone');
+    const vieneuCloneStatus = document.getElementById('cfg-vieneu-clone-status');
+    if (btnVieneuClone) btnVieneuClone.addEventListener('click', async () => {
+      if (btnVieneuClone.disabled) return;
+      btnVieneuClone.disabled = true;
+      const cloneId = (document.getElementById('cfg-vieneu-clone-id')?.value || 'sparkle').trim();
+      const refPath = (document.getElementById('cfg-vieneu-clone-ref')?.value || 'assets/voice/sparkle_clone/sparkle_ref_main_48k.wav').trim();
+      const cloneEnabled = document.getElementById('cfg-vieneu-clone-enabled')?.checked ?? true;
+      if (vieneuCloneStatus) vieneuCloneStatus.textContent = '⏳ Đang trích xuất đặc trưng giọng mẫu (speaker_encoder + denoiser)...';
+      try {
+        // Persist clone settings first so auto-enroll on next TTS uses the same values.
+        const cfgResp = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vieneu_clone_enabled: cloneEnabled,
+            vieneu_clone_voice_id: cloneId,
+            vieneu_clone_ref_path: refPath,
+          }),
+        });
+        if (cfgResp.ok) applyConfigFromServer(await cfgResp.json());
+        const resp = await fetch('/api/vieneu/clone', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: cloneId, ref_path: refPath }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        if (vieneuCloneStatus) {
+          vieneuCloneStatus.textContent = data.already_existed
+            ? `✓ Giọng "${data.id}" đã có sẵn trong VieNeu-Rust (không cần nạp lại).`
+            : `✓ Đã nhân bản giọng "${data.id}" từ ${data.ref_path}.`;
+        }
+        await loadVieneuVoices();
+      } catch (e) {
+        if (vieneuCloneStatus) vieneuCloneStatus.textContent = `✗ Nhân bản thất bại: ${e.message || e}`;
+      } finally {
+        btnVieneuClone.disabled = false;
+      }
+    });
+
+    const btnVieneuUnload = document.getElementById('btn-vieneu-unload');
+    if (btnVieneuUnload) btnVieneuUnload.addEventListener('click', async () => {
+      try {
+        const resp = await fetch('/api/vieneu/unload', { method: 'POST' });
+        const data = await resp.json().catch(() => ({}));
+        if (vieneuTestStatus) {
+          vieneuTestStatus.textContent = data.unloaded
+            ? '✓ Đã giải phóng RAM model VieNeu-Rust (server vẫn chạy nền, tự nạp lại khi nói).'
+            : (data.was_loaded ? '⚠ Chưa giải phóng được model (có thể đang bận).' : 'ℹ Model chưa nạp nên không cần giải phóng.');
+        }
+        pollVoiceStatus();
+      } catch (e) {
+        if (vieneuTestStatus) vieneuTestStatus.textContent = `✗ Không gọi được /api/vieneu/unload: ${e.message || e}`;
+      }
+    });
+
+    // Sparkle RVC v2 settings: slider labels live-update + "Test giọng Sparkle" full chain test.
+    for (const id of ['cfg-sparkle-rvc-f0', 'cfg-sparkle-rvc-index', 'cfg-sparkle-rvc-protect']) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', syncSparkleRvcSliderLabels);
+        el.addEventListener('change', syncSparkleRvcSliderLabels);
+      }
+    }
+    const rvcEnabledChk = document.getElementById('cfg-sparkle-rvc-enabled');
+    if (rvcEnabledChk) {
+      rvcEnabledChk.addEventListener('change', () => { refreshSparkleRvcStatus(); });
+    }
+    const btnSparkleTest = document.getElementById('btn-sparkle-rvc-test');
+    const sparkleTestStatus = document.getElementById('cfg-sparkle-rvc-test-status');
+    if (btnSparkleTest) btnSparkleTest.addEventListener('click', async () => {
+      if (btnSparkleTest.disabled) return;
+      btnSparkleTest.disabled = true;
+      const t0 = performance.now();
+      if (sparkleTestStatus) sparkleTestStatus.textContent = '⏳ Đang chạy VieNeu-TTS-Rust → Sparkle RVC v2 (lần đầu nạp model có thể lâu hơn)...';
+      try {
+        const textEl = document.getElementById('cfg-sparkle-rvc-test-text');
+        const text = textEl && textEl.value.trim() ? textEl.value.trim() : undefined;
+        const body = {
+          f0_up_key: Math.round(parseFloat(document.getElementById('cfg-sparkle-rvc-f0')?.value || '-1')),
+          index_rate: parseFloat(document.getElementById('cfg-sparkle-rvc-index')?.value || '1'),
+          protect: parseFloat(document.getElementById('cfg-sparkle-rvc-protect')?.value || '0'),
+        };
+        if (text) body.text = text;
+        const resp = await fetch('/api/sparkle-rvc/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        const wall = Math.round(performance.now() - t0);
+        const khz = Math.round((data.sample_rate || 48000) / 1000);
+        const f0v = data.f0_up_key > 0 ? `+${data.f0_up_key}` : `${data.f0_up_key}`;
+        const msg = `✓ ${data.voice} • ${data.backend} • preset ${data.emotion} • f0 ${f0v} / index ${Number(data.index_rate).toFixed(2)} / protect ${Number(data.protect).toFixed(2)} • ${khz} kHz • VieNeu ${data.vieneu_ms} ms + RVC ${data.rvc_ms} ms = tổng ${data.total_ms} ms (client ${wall} ms) • thời lượng ${data.duration_ms} ms${data.rvc_applied ? '' : ` • ⚠ RVC fallback: ${data.fallback_reason || 'không rõ'}`}`;
+        if (sparkleTestStatus) sparkleTestStatus.textContent = msg;
+        if (data.wav_base64) await previewTestWav(data.wav_base64);
+        pollVoiceStatus();
+        refreshSparkleRvcStatus();
+      } catch (e) {
+        if (sparkleTestStatus) sparkleTestStatus.textContent = `✗ Test Sparkle thất bại: ${e.message || e}`;
+      } finally {
+        btnSparkleTest.disabled = false;
+      }
+    });
+
     document.getElementById('cfg-save-btn').addEventListener('click', async () => {
       // Tự động trò chuyện lưu localStorage ngay khi đổi ô, nhưng chốt lại giá trị
       // hiện tại trong form (kể cả khi người dùng gõ số rồi bấm Lưu luôn).
@@ -1785,19 +2784,41 @@
       if (physicsWind && window.SparkleHairClothPhysics && typeof window.SparkleHairClothPhysics.setWindEnabled === 'function') {
         try { window.SparkleHairClothPhysics.setWindEnabled(!!physicsWind.checked); } catch (_) {}
       }
+      // Kèo cược lớn: chốt toggle bật/tắt + chế độ nhân đôi tim vào localStorage.
+      if (window.sparkleWager && typeof window.sparkleWager.syncSettingsFromInputs === 'function') {
+        try { window.sparkleWager.syncSettingsFromInputs(); } catch (_) {}
+      }
+      const numVal = (id, fallback) => {
+        const el = document.getElementById(id);
+        if (!el) return fallback;
+        const n = parseFloat(el.value);
+        return Number.isFinite(n) ? n : fallback;
+      };
       const payload = {
         api_base_url: document.getElementById('cfg-base-url').value.trim(),
         api_key: document.getElementById('cfg-api-key').value.trim() || undefined,
         model: document.getElementById('cfg-model').value.trim(),
-        voice_engine: document.getElementById('cfg-voice-engine').value,
-        vieneu_voice: document.getElementById('cfg-vieneu-voice').value,
-        rvc_voice_id: 'sparkle_hsr_jp',
+        voice_engine: 'vieneu_rust',
+        vieneu_rust_backend: document.getElementById('cfg-vieneu-backend')?.value || 'candle_cpu',
+        vieneu_voice: document.getElementById('cfg-vieneu-voice')?.value || 'sparkle',
+        vieneu_rust_speed: numVal('cfg-vieneu-speed', 1.0),
+        vieneu_rust_temperature: numVal('cfg-vieneu-temp', 0.8),
+        vieneu_rust_top_k: Math.round(numVal('cfg-vieneu-topk', 25)),
+        vieneu_rust_top_p: numVal('cfg-vieneu-topp', 0.95),
+        vieneu_rust_repetition_penalty: numVal('cfg-vieneu-rep', 1.2),
+        vieneu_rust_streaming: document.getElementById('cfg-vieneu-streaming')?.checked ?? true,
+        vieneu_rust_port: Math.round(numVal('cfg-vieneu-port', 18080)),
+        vieneu_clone_enabled: document.getElementById('cfg-vieneu-clone-enabled')?.checked ?? true,
+        vieneu_clone_voice_id: (document.getElementById('cfg-vieneu-clone-id')?.value || 'sparkle').trim(),
+        vieneu_clone_ref_path: (document.getElementById('cfg-vieneu-clone-ref')?.value || 'assets/voice/sparkle_clone/sparkle_ref_main_48k.wav').trim(),
+        sparkle_rvc_enabled: document.getElementById('cfg-sparkle-rvc-enabled')?.checked ?? true,
+        sparkle_rvc_f0_up_key: Math.round(numVal('cfg-sparkle-rvc-f0', -1)),
+        sparkle_rvc_index_rate: numVal('cfg-sparkle-rvc-index', 1),
+        sparkle_rvc_protect: numVal('cfg-sparkle-rvc-protect', 0),
         voice_enabled: document.getElementById('cfg-voice-enabled').checked,
         ai_prosody_enabled: document.getElementById('cfg-ai-prosody')?.checked ?? true,
         screenshot_save_local: document.getElementById('cfg-screenshot-save')?.checked ?? false,
         voice_volume: parseFloat(document.getElementById('cfg-voice-vol').value),
-        f0_up_key: parseFloat(document.getElementById('cfg-f0').value),
-        piper_length_scale: parseFloat(document.getElementById('cfg-speed').value),
         ai_unload_seconds: parseInt(document.getElementById('cfg-ai-unload')?.value ?? '30', 10),
       };
       const resp = await fetch('/api/config', {
@@ -1808,12 +2829,17 @@
       if (resp.ok) {
         applyConfigFromServer(await resp.json());
         fillSettingsForm();
+        await loadVieneuVoices();
         pollVoiceStatus();
+        refreshSparkleRvcStatus();
         // Global voice settings are mirrored back to the active character card.
+        // Await the reload first: onCharacterChanged() refills the settings form and
+        // clears #cfg-save-status, so the confirmation must be written afterwards.
         if (window.sparkleCharacters && typeof window.sparkleCharacters.reload === 'function') {
-          window.sparkleCharacters.reload().catch(() => {});
+          try { await window.sparkleCharacters.reload(); } catch (_) {}
         }
-        document.getElementById('cfg-save-status').textContent = '✓ Đã lưu cấu hình!';
+        const saveStatusEl = document.getElementById('cfg-save-status');
+        if (saveStatusEl) saveStatusEl.textContent = '✓ Đã lưu cấu hình!';
       }
     });
 
@@ -1857,6 +2883,7 @@
     updateModeButton();
 
     await loadConfig();
+    await loadVieneuVoices();
     let charactersReady = false;
     if (window.sparkleCharacters) {
       try {
@@ -1893,6 +2920,8 @@
     sayLine,
     enqueueSpeech,
     getSpeechQueue,
+    getPrebuiltVoiceStatus,
+    getVoiceCacheStatus,
     isSpeaking: isSpeakingNow,
     sendMessage,
     stopSpeech: (opts) => stopCurrentSpeech(true, !!(opts && opts.keepQueue)),

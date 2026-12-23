@@ -1,0 +1,7 @@
+newmtl Heart_Crimson
+Ka 0.35 0.04 0.10
+Kd 0.95 0.09 0.26
+Ks 0.95 0.80 0.85
+Ns 96.0
+d 1.0
+illum 2
